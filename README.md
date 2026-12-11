@@ -46,7 +46,7 @@ costs, and watch it refuse to make things up.
 ## How a call flows
 
 ```mermaid
-flowchart LR
+flowchart TD
   caller["Caller"] --> line["The business's own number,<br/>forwarded"]
   line --> brain["AI brain:<br/>rules + business facts"]
   brain --> tools["Tools: take a message, file a request,<br/>check hours, flag urgent, end the call"]
