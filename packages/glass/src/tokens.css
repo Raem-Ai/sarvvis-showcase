@@ -1,0 +1,37 @@
+/* @raem/glass tokens. Source: the approved design, Bold strength baked in. */
+/* Values are what the approved design renders in its Bold, liquid look, dark and light. */
+/* In light, --edge-hi and --sheen keep their Bold values, which win over the plain light ones. */
+:root {
+  --teal: #36d0c2; --emerald: #0f5e59; --amber-brand: #d89b52; --lamp-red: #ff3b30;
+  /* The raised teal cap (the chosen segment of .g-seg, a numbered stop) and the dark ink that sits on it; same in both themes. */
+  --teal-cap: linear-gradient(#7ff0e4, #36d0c2 60%, #22a99c); --on-teal: #03201d;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Inter", sans-serif;
+  color-scheme: dark;
+  --paper: #050607;
+  --ink: #eef3f4; --muted: #b9c6c9; --teal-text: #5fe3d6; --amber: #f0b46c;
+  --glass: rgba(14, 22, 25, .26); --glass-strong: rgba(10, 16, 18, .62); --well: rgba(0, 0, 0, .30);
+  --edge: rgba(255, 255, 255, .22); --edge-hi: rgba(255, 255, 255, .6); --sheen: rgba(255, 255, 255, .18);
+  --blur: 30px; --radius: 28px; --metal1: #3a4246; --metal2: #1e2427;
+  --wash: linear-gradient(180deg, rgba(5, 6, 7, .7), rgba(5, 6, 7, .12) 50%, rgba(5, 6, 7, .25));
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --paper: #f3f5f4;
+    --ink: #0b1416; --muted: #3d4b52; --teal-text: #0b6b64; --amber: #9a5c14;
+    --glass: rgba(255, 255, 255, .30); --glass-strong: rgba(255, 255, 255, .72); --well: rgba(255, 255, 255, .62);
+    --edge: rgba(255, 255, 255, .85); --edge-hi: rgba(255, 255, 255, .6); --sheen: rgba(255, 255, 255, .18);
+    --metal1: #f4f6f7; --metal2: #c3cacd;
+    --wash: linear-gradient(180deg, rgba(243, 245, 244, .82), rgba(243, 245, 244, .1) 50%, rgba(243, 245, 244, .2));
+  }
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --paper: #f3f5f4;
+  --ink: #0b1416; --muted: #3d4b52; --teal-text: #0b6b64; --amber: #9a5c14;
+  --glass: rgba(255, 255, 255, .30); --glass-strong: rgba(255, 255, 255, .72); --well: rgba(255, 255, 255, .62);
+  --edge: rgba(255, 255, 255, .85); --edge-hi: rgba(255, 255, 255, .6); --sheen: rgba(255, 255, 255, .18);
+  --metal1: #f4f6f7; --metal2: #c3cacd;
+  --wash: linear-gradient(180deg, rgba(243, 245, 244, .82), rgba(243, 245, 244, .1) 50%, rgba(243, 245, 244, .2));
+}

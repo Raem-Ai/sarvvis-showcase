@@ -1,0 +1,51 @@
+---
+// What search engines and link previews read: the page's own address, the same page in the other language,
+// the preview card, and who runs the site. A 404 has no address of its own, so it is kept out of search and claims
+// neither an address nor a language twin; its preview tags stay.
+import { localePath, otherLang, t, type Lang } from "../i18n/index.js";
+import { COMPANY_LEGAL_NAME, PAGE_PATHS, type PageKey } from "../site.js";
+
+interface Props { lang: Lang; page: PageKey | "notFound"; title: string; description: string }
+const { lang, page, title, description } = Astro.props;
+
+const site = Astro.site;
+if (!site) throw new Error("Seo: astro.config.mjs has no site, so there is no address to give");
+const abs = (path: string) => new URL(path, site).href;
+const path = page === "notFound" ? null : PAGE_PATHS[page];
+const href = (l: Lang) => abs(localePath(l, path ?? "/"));
+const OG_LOCALE: Record<Lang, string> = { en: "en_US", es: "es_US" };
+const image = abs("/og/sarvvis-og.jpg");
+// The preview image is the English home headline on photo 1, in both languages.
+const imageAlt = `${t("en", "site.name")}: ${t("en", "home.hero.title")}`;
+// No telephone: the demo number stays off until the demo line is ready.
+const org = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "SARVVIS",
+  url: abs("/").replace(/\/$/, ""),
+  parentOrganization: { "@type": "Organization", name: COMPANY_LEGAL_NAME },
+};
+---
+{path === null && <meta name="robots" content="noindex" />}
+{path !== null && (
+  <>
+    <link rel="canonical" href={href(lang)} />
+    <link rel="alternate" hreflang="en-US" href={href("en")} />
+    <link rel="alternate" hreflang="es-US" href={href("es")} />
+    <link rel="alternate" hreflang="x-default" href={href("en")} />
+    <meta property="og:url" content={href(lang)} />
+  </>
+)}
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="SARVVIS" />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:locale" content={OG_LOCALE[lang]} />
+<meta property="og:locale:alternate" content={OG_LOCALE[otherLang(lang)]} />
+<meta property="og:image" content={image} />
+<meta property="og:image:type" content="image/jpeg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content={imageAlt} />
+<meta name="twitter:card" content="summary_large_image" />
+<script is:inline type="application/ld+json" set:html={JSON.stringify(org)} />

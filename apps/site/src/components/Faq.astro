@@ -1,0 +1,43 @@
+---
+// Questions as native disclosure rows: they open with no JavaScript and with the keyboard. One piece of glass holds them.
+import { fill, t, type Key, type Lang } from "../i18n/index.js";
+
+type Answer = Key | { md: string } | { key: Key; vars: Record<string, string | number> };
+interface Props { lang: Lang; items: { q: Key; a: Answer }[] }
+const { lang, items } = Astro.props;
+---
+<div class="g-glass faq">
+  {items.map(({ q, a }) => (
+    <details class="faq__item">
+      <summary class="faq__q">
+        <span>{t(lang, q)}</span>
+        <svg class="faq__icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none" /></svg>
+      </summary>
+      {typeof a === "string" ? <p class="faq__a">{t(lang, a)}</p>
+        : "md" in a ? <div class="faq__a faq__a--md" set:html={a.md} />
+        : <p class="faq__a">{fill(t(lang, a.key), a.vars)}</p>}
+    </details>
+  ))}
+</div>
+
+<style>
+  .faq { padding: 8px 10px; }
+  .faq__item + .faq__item { border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); }
+  .faq__q {
+    display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 64px; padding: 14px 16px;
+    font: 600 18px/1.35 var(--font-display); cursor: pointer; list-style: none; border-radius: 14px;
+  }
+  .faq__q::-webkit-details-marker { display: none; }
+  .faq__q:hover { color: var(--teal-text); }
+  .faq__icon { flex: none; color: var(--teal-text); transition: transform .2s ease; }
+  .faq__item[open] .faq__icon { transform: rotate(45deg); }
+  .faq__a { margin: 0; padding: 0 16px 20px; max-width: 68ch; color: var(--muted); font-size: 16px; line-height: 1.6; }
+  .faq__a--md :global(p) { margin: 0 0 12px; }
+  .faq__a--md :global(p:last-child) { margin-bottom: 0; }
+  @media (max-width: 600px) {
+    .faq { padding: 4px 4px; }
+    .faq__q { font-size: 17px; padding: 12px 12px; }
+    .faq__a { padding: 0 12px 18px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .faq__icon { transition: none; } }
+</style>

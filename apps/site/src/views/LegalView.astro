@@ -1,0 +1,99 @@
+---
+// One site document (src/content/legal/*.md), rendered as written: its title as the one headline, the
+// date it was last changed, then the document in a column of 72 characters or fewer, on a text panel over the plain
+// paper (no photo), so long text stays easy to read. AboutView reuses it with no date line and no brand in the title,
+// and puts the contact line and the trial press after. Tables get labels and roles so they stack on phones.
+import Base from "../layouts/Base.astro";
+import { fill, t, type Key, type Lang } from "../i18n/index.js";
+import { loadDoc, type DocName } from "../lib/legal.js";
+import { formatUpdated, labelTables } from "../lib/legal-view.js";
+import type { PageKey } from "../site.js";
+import "../styles/section.css";
+
+interface Props { lang: Lang; doc: DocName; page: PageKey; description: Key; dated?: boolean; brand?: boolean }
+const { lang, doc: name, page, description, dated = true, brand = true } = Astro.props;
+const doc = loadDoc(name, lang);
+// A short document title ("Privacy policy") gets the brand after it. About's title already names SARVVIS, so it stands
+// alone.
+const title = brand ? `${doc.title} | ${t(lang, "site.name")}` : doc.title;
+const html = labelTables(doc.html);
+---
+<Base lang={lang} page={page} title={title} description={t(lang, description)}>
+  <section class="sec legal" data-legal aria-labelledby="legal-title">
+    <div class="wrap">
+      <article class="g-text-panel legal__panel" data-legal-doc>
+        <h1 id="legal-title" class="legal__title">{doc.title}</h1>
+        {dated && <p class="legal__updated">{fill(t(lang, "legal.updated"), { date: formatUpdated(doc.updated, lang) })}</p>}
+        <div class="legal__body" data-legal-body set:html={html} />
+        {Astro.slots.has("default") && <div class="legal__after"><slot /></div>}
+      </article>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .legal { padding-top: 72px; }
+  /* At most 72 characters a line. "ch" is the width of a zero, and Inter fits up to about 1.4 letters in it, so the measure
+     is 50ch; a check of the built pages, kept in the private repo, counts the real characters on every line at 375 and 2000. The panel sets
+     the body's font size, so its ch and the body's ch are the same. Centred on wide screens. */
+  .legal__panel { --pad: clamp(20px, 4vw, 48px); --measure: 50ch; max-width: calc(var(--measure) + 2 * var(--pad)); margin-inline: auto; padding: var(--pad); font-size: 17px; line-height: 1.65; }
+  .legal__title { margin: 0; font-size: clamp(32px, 4.4vw, 52px); line-height: 1.06; letter-spacing: -0.03em; text-wrap: balance; }
+  .legal__updated { margin: 12px 0 0; color: var(--muted); font-size: 14px; }
+  .legal__body { margin-top: 28px; max-width: var(--measure); overflow-wrap: break-word; }
+  .legal__body > :global(:first-child) { margin-top: 0; }
+  .legal__body > :global(:last-child) { margin-bottom: 0; }
+  .legal__body :global(p) { margin: 0 0 16px; }
+  .legal__body :global(h2) { margin: 40px 0 12px; font-size: clamp(22px, 2.4vw, 28px); line-height: 1.2; letter-spacing: -0.02em; }
+  .legal__body :global(h3) { margin: 28px 0 8px; font-size: 19px; line-height: 1.3; }
+  .legal__body :global(h2 + h3) { margin-top: 16px; }
+  .legal__body :global(ul), .legal__body :global(ol) { margin: 0 0 16px; padding-left: 1.4em; }
+  .legal__body :global(ul) { list-style: disc; }
+  .legal__body :global(ol) { list-style: decimal; }
+  .legal__body :global(li) { margin: 0 0 8px; padding-left: 4px; }
+  .legal__body :global(li > ul), .legal__body :global(li > ol) { margin: 8px 0 0; }
+  .legal__body :global(li::marker) { color: var(--teal-text); }
+  .legal__body :global(strong) { font-weight: 700; color: var(--ink); }
+  .legal__body :global(blockquote) {
+    margin: 0 0 16px; padding: 12px 18px; border-left: 3px solid var(--teal-text); border-radius: 0 12px 12px 0;
+    background: var(--well); font-style: italic;
+  }
+  .legal__body :global(blockquote p) { margin: 0; }
+  .legal__body :global(a), .legal__after :global(.legal__contact a) { color: var(--teal-text); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  .legal__body :global(a:hover), .legal__after :global(.legal__contact a:hover) { text-decoration-thickness: 2px; }
+  .legal__after { margin-top: 32px; }
+  .legal__after :global(.legal__contact) { margin: 0 0 24px; }
+
+  /* Tables (Privacy's service providers). Wide: ruled rows, padded cells, top-aligned. The rule is the ink at 14%, the
+     same divider the FAQ uses, so it shows on dark and light paper alike. */
+  .legal__body { --rule: color-mix(in srgb, var(--ink) 14%, transparent); }
+  .legal__body :global(table) { width: 100%; margin: 0 0 20px; border-collapse: collapse; font-size: 15px; line-height: 1.5; }
+  .legal__body :global(th), .legal__body :global(td) { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; }
+  .legal__body :global(th) { font-weight: 700; color: var(--ink); border-bottom-color: color-mix(in srgb, var(--ink) 30%, transparent); }
+  .legal__body :global(td:first-child) { font-weight: 600; color: var(--ink); }
+
+  /* Phones: each row is a block. The provider's name heads it; every other value sits under its column's name, which
+     LegalView copies into data-label. The header row stays for screen readers, and the cells keep the table roles that
+     labelTables sets, because display: block drops them in some browsers. The label's alternative text is empty, so a
+     screen reader hears the column header once, not twice. */
+  @media (max-width: 560px) {
+    .legal__body :global(table), .legal__body :global(tbody), .legal__body :global(tr), .legal__body :global(td) { display: block; }
+    .legal__body :global(table) { font-size: 15px; border-top: 1px solid var(--rule); }
+    .legal__body :global(thead) {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+    }
+    .legal__body :global(tr) { padding: 14px 0; border-bottom: 1px solid var(--rule); }
+    .legal__body :global(td) { padding: 0; border: 0; }
+    .legal__body :global(td + td) { margin-top: 10px; }
+    .legal__body :global(td:first-child) { font: 600 17px/1.3 var(--font-display); }
+    .legal__body :global(td:not(:first-child)::before) {
+      content: attr(data-label); content: attr(data-label) / "";
+      display: block; margin-bottom: 2px; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+    }
+  }
+  @media (max-width: 760px) {
+    .legal { padding-top: 40px; }
+    .legal__panel { font-size: 16px; }
+    .legal__body { margin-top: 22px; }
+    .legal__body :global(h2) { margin-top: 32px; }
+  }
+</style>

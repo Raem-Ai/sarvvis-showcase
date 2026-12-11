@@ -1,0 +1,41 @@
+---
+import { localePath, t, type Lang } from "../i18n/index.js";
+import { DEMO_NUMBER, PAGE_PATHS, showDemoNumber, type PageKey } from "../site.js";
+
+interface Props { lang: Lang; page: PageKey | "notFound" }
+const { lang, page } = Astro.props;
+const legal = [
+  { key: "privacy", href: localePath(lang, PAGE_PATHS.privacy), label: t(lang, "footer.privacy") },
+  { key: "terms", href: localePath(lang, PAGE_PATHS.terms), label: t(lang, "footer.terms") },
+  { key: "texting", href: localePath(lang, PAGE_PATHS.texting), label: t(lang, "footer.texting") },
+] as const;
+---
+<footer class="site-footer">
+  <div class="wrap site-footer__inner">
+    <p class="site-footer__company">{t(lang, "footer.company")}</p>
+    <ul class="site-footer__links">
+      {legal.map((l) => <li><a href={l.href} aria-current={l.key === page ? "page" : undefined}>{l.label}</a></li>)}
+    </ul>
+    {showDemoNumber() && (
+      <p class="site-footer__demo">{t(lang, "footer.demo")}: <a href={`tel:${DEMO_NUMBER.tel}`}>{DEMO_NUMBER.display}</a></p>
+    )}
+  </div>
+</footer>
+
+<style>
+  .site-footer { margin-top: 96px; border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); color: var(--muted); font-size: 15px; }
+  .site-footer__inner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; padding-block: 28px 36px; }
+  .site-footer__company { margin: 0; margin-right: auto; }
+  .site-footer__links { display: flex; flex-wrap: wrap; gap: 4px 6px; list-style: none; margin: 0; padding: 0; }
+  .site-footer a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 8px; color: var(--ink); text-decoration: none; font-weight: 600; border-radius: 8px; }
+  .site-footer a:hover { color: var(--teal-text); text-decoration: underline; text-underline-offset: 4px; }
+  /* The page you are on, marked as the header marks it. */
+  .site-footer a[aria-current="page"] { color: var(--teal-text); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .site-footer__demo { margin: 0; }
+  .site-footer__demo a { padding-inline: 4px; }
+  @media (max-width: 600px) {
+    .site-footer { margin-top: 64px; }
+    .site-footer__inner { flex-direction: column; align-items: flex-start; }
+    .site-footer__links { margin-left: -8px; }
+  }
+</style>

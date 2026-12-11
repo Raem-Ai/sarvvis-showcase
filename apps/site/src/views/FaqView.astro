@@ -1,0 +1,52 @@
+---
+// Every question owners ask, in one list. Prices come from the checkout's price list; the cancel answer is the
+// site's own document (src/content/legal/cancel.*.md), rendered as written.
+import Base from "../layouts/Base.astro";
+import Faq from "../components/Faq.astro";
+import CallButtons from "../components/CallButtons.astro";
+import { t, type Lang } from "../i18n/index.js";
+import { loadDoc } from "../lib/legal.js";
+import { PRICES } from "../lib/prices.js";
+import "../styles/section.css";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const title = `${t(lang, "faq.title")} | ${t(lang, "site.name")}`;
+---
+<Base lang={lang} page="faq" title={title} description={t(lang, "meta.faq.description")}>
+  <section class="sec faq-page" data-faq-page aria-labelledby="faq-title">
+    <div class="wrap faq-page__inner">
+      <div class="faq-page__head">
+        <h1 id="faq-title" class="faq-page__title">{t(lang, "faq.title")}</h1>
+        <CallButtons lang={lang} variant="inline" />
+      </div>
+      <div class="faq-page__list">
+        <Faq lang={lang} items={[
+          { q: "faq.ai.q", a: "faq.ai.a" },
+          { q: "faq.number.q", a: "faq.number.a" },
+          { q: "faq.learn.q", a: "faq.learn.a" },
+          { q: "faq.spanish.q", a: "faq.spanish.a" },
+          { q: "faq.minutes.q", a: { key: "faq.minutes.a", vars: { rate: PRICES.overage } } },
+          { q: "faq.trial.q", a: { key: "faq.trial.a", vars: { fee: PRICES.setupFee } } },
+          { q: "faq.cancel.q", a: { md: loadDoc("cancel", lang).html } },
+        ]} />
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  /* Wide: the headline and the trial press on the left, the questions on the right. Phones: one column. */
+  .faq-page { padding-top: 72px; }
+  .faq-page__inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); gap: 28px 64px; align-items: start; }
+  .faq-page__head { position: sticky; top: calc(var(--header-h, 78px) + 34px); }
+  .faq-page__title { margin: 0 0 24px; font-size: clamp(36px, 5vw, 60px); line-height: 1.04; letter-spacing: -0.03em; }
+  @media (max-width: 860px) {
+    .faq-page__inner { grid-template-columns: minmax(0, 1fr); }
+    .faq-page__head { position: static; }
+  }
+  @media (max-width: 760px) {
+    .faq-page { padding-top: 48px; }
+    .faq-page__title { margin-bottom: 18px; }
+  }
+</style>

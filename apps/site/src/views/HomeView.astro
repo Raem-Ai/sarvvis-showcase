@@ -1,0 +1,66 @@
+---
+import Base from "../layouts/Base.astro";
+import Hero from "../components/Hero.astro";
+import SampleCall from "../components/SampleCall.astro";
+import Steps from "../components/Steps.astro";
+import PricePreview from "../components/PricePreview.astro";
+import Trust from "../components/Trust.astro";
+import Faq from "../components/Faq.astro";
+import { localePath, t, type Lang } from "../i18n/index.js";
+import { PRICES } from "../lib/prices.js";
+import { PAGE_PATHS } from "../site.js";
+import "../styles/section.css";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const title = lang === "es" ? "SARVVIS | Recepción con IA para su negocio" : "SARVVIS | AI front desk for your business";
+---
+<Base lang={lang} page="home" title={title} description={t(lang, "hero.sub")}>
+  {/* The hero opens <main>: it slides up under the sticky header with its negative top margin. */}
+  <Hero lang={lang} />
+  <SampleCall lang={lang} />
+
+  <section class="sec home-steps" data-steps aria-labelledby="steps-title">
+    <div class="wrap">
+      <div class="sec__head">
+        <p class="sec__eyebrow">{t(lang, "steps.eyebrow")}</p>
+        <h2 id="steps-title" class="sec__title">{t(lang, "steps.title")}</h2>
+      </div>
+      <Steps lang={lang} />
+    </div>
+  </section>
+
+  <PricePreview lang={lang} />
+  <Trust lang={lang} />
+
+  <section class="sec home-faq" data-faq-short aria-labelledby="faq-short-title">
+    <div class="wrap home-faq__inner">
+      <h2 id="faq-short-title" class="sec__title home-faq__title">{t(lang, "faqShort.title")}</h2>
+      <div class="home-faq__list">
+        <Faq lang={lang} items={[
+          { q: "faq.ai.q", a: "faq.ai.a" },
+          { q: "faq.number.q", a: "faq.number.a" },
+          { q: "faq.minutes.q", a: { key: "faq.minutes.a", vars: { rate: PRICES.overage } } },
+        ]} />
+      </div>
+      <a class="sec__more home-faq__more" href={localePath(lang, PAGE_PATHS.faq)}>{t(lang, "faqShort.more")}</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  /* Wide: the title and the link to every question on the left, the questions on the right. In reading order the link
+     comes after the questions, so phones get it last. */
+  .home-faq { padding-bottom: 32px; }
+  .home-faq__inner {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); grid-template-rows: auto 1fr; grid-template-areas: "title list" "more list";
+    gap: 20px 64px; align-items: start;
+  }
+  .home-faq__title { grid-area: title; max-width: 14ch; }
+  .home-faq__list { grid-area: list; }
+  .home-faq__more { grid-area: more; justify-self: start; align-self: start; }
+  @media (max-width: 860px) {
+    .home-faq__inner { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "title" "list" "more"; }
+    .home-faq__title { max-width: none; }
+  }
+</style>

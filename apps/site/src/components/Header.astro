@@ -1,0 +1,149 @@
+---
+import { localePath, t, type Key, type Lang } from "../i18n/index.js";
+import { PAGE_PATHS, signinUrl, signupUrl, type PageKey } from "../site.js";
+import LangSwitch from "./LangSwitch.astro";
+import ThemeSwitch from "./ThemeSwitch.astro";
+
+interface Props { lang: Lang; page: PageKey | "notFound" }
+const { lang, page } = Astro.props;
+// On a 404 page the language switch goes to the other language's home: its 404 is no place to land.
+const pagePath = page === "notFound" ? "/" : PAGE_PATHS[page];
+const NAV: ReadonlyArray<[PageKey, Key]> = [
+  ["howItWorks", "nav.howItWorks"], ["pricing", "nav.pricing"], ["homeServices", "nav.homeServices"], ["faq", "nav.faq"], ["about", "nav.about"],
+];
+const links = NAV.map(([key, label]) => ({ href: localePath(lang, PAGE_PATHS[key]), label: t(lang, label), current: key === page }));
+---
+<header class="site-header" data-lang={lang}>
+  <div class="g-glass site-bar">
+    <div class="site-bar__row">
+      <a class="brand" href={localePath(lang, "/")}>
+        <img src="/brand/sarvvis-wordmark.webp" width="640" height="183" alt={t(lang, "site.name")} />
+        <span class="sr-only">, {t(lang, "nav.home")}</span>
+      </a>
+
+      <nav class="nav-wide" aria-label={t(lang, "nav.mainLabel")}>
+        <ul>
+          {links.map((l) => <li><a href={l.href} aria-current={l.current ? "page" : undefined}>{l.label}</a></li>)}
+        </ul>
+      </nav>
+
+      <div class="tools-wide">
+        <ThemeSwitch lang={lang} />
+        <LangSwitch lang={lang} pagePath={pagePath} />
+        <a class="signin" href={signinUrl()}>{t(lang, "nav.signin")}</a>
+      </div>
+
+      <a class="g-press trial" href={signupUrl(lang)}>{t(lang, "cta.trial")}</a>
+
+      <details class="nav-narrow">
+        <summary>
+          <span>{t(lang, "nav.menu")}</span>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none" /></svg>
+        </summary>
+        <div class="menu-anchor">
+          <div class="menu-panel">
+            <nav aria-label={t(lang, "nav.menu")}>
+              <ul>
+                {links.map((l) => <li><a href={l.href} aria-current={l.current ? "page" : undefined}>{l.label}</a></li>)}
+                <li><a href={signinUrl()}>{t(lang, "nav.signin")}</a></li>
+              </ul>
+            </nav>
+            <div class="menu-tools">
+              <ThemeSwitch lang={lang} showLabel />
+              <LangSwitch lang={lang} pagePath={pagePath} />
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</header>
+
+<style>
+  /* The header's height, for anything that must sit just under it (the hero slides up under the bar by this much).
+     Set here per breakpoint, never measured: 12px top padding, the 64px row and the bar's 1px borders; 8px padding on
+     the compact bar. Keep these in step with the padding and row rules below. */
+  :global(:root) { --header-h: 78px; }
+  .site-header { position: sticky; top: 0; z-index: 50; padding: 12px 16px 0; }
+  .site-bar { max-width: 1240px; margin-inline: auto; border-radius: 20px; background: var(--glass-strong); }
+  .site-bar__row { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 18px; min-height: 64px; }
+
+  /* The wordmark is the one piece of the row allowed to shrink, so the row can never be wider than the bar. Without
+     this, the full-size row needs about 452 px (EN; 450 ES): from 401 to 424 px the menu button (and the closed menu
+     panel placed against the row) pushed the page sideways by up to 24 px, and from 425 to 451 px the menu button hung
+     past the bar's right edge. Now the wordmark gives way under about 452 px, and from 440 px down the compact bar takes
+     over. */
+  .brand { display: inline-flex; align-items: center; flex: 0 1 auto; min-width: 0; min-height: 44px; margin-right: 12px; border-radius: 8px; }
+  .brand img { display: block; width: 140px; max-width: 100%; height: auto; }
+  /* The wordmark is white letters with a teal star; on the light bar it is turned dark, and the star keeps its hue. */
+  :root[data-theme="light"] .brand img { filter: invert(1) hue-rotate(180deg) brightness(.9); }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) .brand img { filter: invert(1) hue-rotate(180deg) brightness(.9); }
+  }
+
+  .nav-wide ul, .menu-panel ul { list-style: none; margin: 0; padding: 0; }
+  .nav-wide ul { display: flex; gap: 2px; }
+  .nav-wide a, .signin, .menu-panel nav a {
+    display: inline-flex; align-items: center; min-height: 44px; padding-inline: 12px; border-radius: 10px;
+    font-weight: 600; font-size: 15px; text-decoration: none; color: var(--ink); white-space: nowrap;
+  }
+  .nav-wide a:hover, .signin:hover, .menu-panel nav a:hover { color: var(--teal-text); }
+  .nav-wide a[aria-current="page"], .menu-panel nav a[aria-current="page"] {
+    color: var(--teal-text); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px;
+  }
+
+  .tools-wide { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+  .trial { flex: none; white-space: nowrap; margin-left: 6px; }
+
+  .nav-narrow { display: none; }
+  .nav-narrow summary {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 12px; border-radius: 10px;
+    font-weight: 700; font-size: 15px; cursor: pointer; list-style: none; user-select: none;
+  }
+  .nav-narrow summary::-webkit-details-marker { display: none; }
+  .nav-narrow[open] summary { background: var(--well); }
+
+  /* The panel is placed against the bar row. A wrapper does the placing because the kit sets position on g-glass children. */
+  .menu-anchor { position: absolute; top: calc(100% + 14px); left: 0; right: 0; }
+  .menu-panel {
+    border-radius: 20px; padding: 10px; border: 1px solid var(--edge);
+    /* Solid underneath: a blur nested inside the bar's own blur cannot see the page, so the panel brings its own backing. */
+    background: linear-gradient(var(--glass-strong), var(--glass-strong)), var(--paper);
+    box-shadow: 0 24px 60px rgba(0,0,0,.45), inset 0 1px 0 var(--edge-hi);
+  }
+  /* The same soft lift the kit gives g-glass on light; the dark shadow smudges light paper. */
+  :root[data-theme="light"] .menu-panel { box-shadow: 0 18px 44px rgba(13,21,23,.10), 0 0 40px rgba(54,208,194,.10), inset 0 1px 0 var(--edge-hi); }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) .menu-panel { box-shadow: 0 18px 44px rgba(13,21,23,.10), 0 0 40px rgba(54,208,194,.10), inset 0 1px 0 var(--edge-hi); }
+  }
+  .menu-panel nav a { display: flex; font-size: 17px; padding-inline: 14px; }
+  .menu-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; padding: 8px 6px 2px 14px; border-top: 1px solid var(--edge); }
+
+  /* The full bar needs about 1010px in English and 1195px in Spanish (measured), so each language folds into the menu
+     where its own row would no longer fit. */
+  @media (max-width: 1060px) {
+    .nav-wide, .tools-wide { display: none; }
+    .nav-narrow { display: block; }
+    .trial { margin-left: auto; }
+  }
+  @media (max-width: 1260px) {
+    .site-header[data-lang="es"] .nav-wide, .site-header[data-lang="es"] .tools-wide { display: none; }
+    .site-header[data-lang="es"] .nav-narrow { display: block; }
+    .site-header[data-lang="es"] .trial { margin-left: auto; }
+  }
+  /* Phones get the compact bar up to 440 px. The full-size row needs about 452 px (EN) and 450 px (ES); from 441 to
+     451 px the wordmark shrinks a little instead. */
+  @media (max-width: 440px) {
+    :global(:root) { --header-h: 74px; }
+    .site-header { padding: 8px 8px 0; }
+    .site-bar__row { padding: 6px 6px 6px 12px; gap: 4px; }
+    .brand { margin-right: 4px; }
+    .brand img { width: 104px; }
+    .trial { padding-inline: 12px; font-size: 13px; }
+    .nav-narrow summary { padding-inline: 10px; }
+  }
+  /* The smallest phones keep the menu icon and drop the word, which stays for screen readers. */
+  @media (max-width: 360px) {
+    .nav-narrow summary span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  }
+</style>

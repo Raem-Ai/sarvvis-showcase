@@ -1,0 +1,26 @@
+---
+import { t, type Lang } from "../i18n/index.js";
+import { DEMO_NUMBER, showDemoNumber, signupUrl } from "../site.js";
+
+interface Props { lang: Lang; variant: "hero" | "inline" }
+const { lang, variant } = Astro.props;
+---
+<div class:list={["call-buttons", `call-buttons--${variant}`]}>
+  <a class="g-press call-buttons__trial" href={signupUrl(lang)}>{t(lang, "cta.trial")}</a>
+  {showDemoNumber() && (
+    <a class="g-glass call-buttons__call" href={`tel:${DEMO_NUMBER.tel}`}><span>{t(lang, "cta.call")} {DEMO_NUMBER.display}</span></a>
+  )}
+</div>
+
+<style>
+  .call-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+  .call-buttons__call {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 9px 18px;
+    border-radius: 12px; font-weight: 700; font-size: 14px; text-decoration: none; color: var(--ink);
+    background: var(--glass-strong); box-shadow: 0 10px 26px rgba(0,0,0,.28), inset 0 1px 0 var(--edge-hi);
+  }
+  .call-buttons--hero .call-buttons__trial, .call-buttons--hero .call-buttons__call { min-height: 54px; padding-inline: 26px; font-size: 17px; border-radius: 14px; }
+  @media (max-width: 480px) {
+    .call-buttons--hero { flex-direction: column; align-items: stretch; }
+  }
+</style>

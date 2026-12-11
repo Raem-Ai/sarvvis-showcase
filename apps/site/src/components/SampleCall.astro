@@ -1,0 +1,525 @@
+---
+// "What you get after every call": a recorded example call, ported from the approved design
+// in the kit's Bold look. The owner's console fills in as the call plays, and the urgent text lands on the owner's phone
+// while the caller is still on the line, the way the real urgent path sends it.
+// The ON AIR lamp is drawn dark and stays dark: a replay of a made-up call is not a call in progress.
+// The markup is the finished call, so no script and reduced motion both show the end state. The script only resets it
+// and plays it back once the console scrolls into view.
+// The photo behind it is an AI-generated person, so it carries the "Photo is illustrative." note.
+import type { ImageMetadata } from "astro";
+import { getImage } from "astro:assets";
+import { HEROES } from "../content/heroes.js";
+import { SAMPLE_CALL } from "../content/sample-call.js";
+import { t, type Lang } from "../i18n/index.js";
+import { SAMPLE_BACKDROPS, pickBackdrop, type Backdrop } from "../lib/sample-backdrop.js";
+import "../styles/section.css";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const call = SAMPLE_CALL[lang];
+
+// The backdrop: two photos per theme (lib/sample-backdrop.ts), shipped as data, not as a style. The script sets one when
+// the visitor scrolls toward the section, so it never competes with the hero photo while the
+// page loads, and it picks the one that is not the hero's photo. Without a script the noscript style below shows
+// one, never the photo the no-script hero shows.
+const files = import.meta.glob<{ default: ImageMetadata }>("../assets/heroes/hero-*.jpg", { eager: true });
+const backdrop = async (n: number): Promise<Backdrop> => {
+  const f = files[`../assets/heroes/hero-${n}.jpg`];
+  if (!f) throw new Error(`Backdrop photo ${n} is missing from src/assets/heroes`);
+  return { n, src: (await getImage({ src: f.default, width: 1600, format: "webp" })).src };
+};
+const [dark, light] = await Promise.all([Promise.all(SAMPLE_BACKDROPS.dark.map(backdrop)), Promise.all(SAMPLE_BACKDROPS.light.map(backdrop))]);
+const noHero = pickBackdrop(dark, null)!, noHeroLight = pickBackdrop(light, null)!;
+// The no-script hero shows the first hero photo (Hero.astro's fallback), so after a hero the backdrop skips it.
+const noScriptHero = String(HEROES[0]!.n);
+const afterHero = pickBackdrop(dark, noScriptHero)!, afterHeroLight = pickBackdrop(light, noScriptHero)!;
+const noScriptCss = [
+  `.sample__bg { background-image: url("${noHero.src}"); }`,
+  `.hero ~ .sample .sample__bg { background-image: url("${afterHero.src}"); }`,
+  `@media (prefers-color-scheme: light) { .sample__bg { background-image: url("${noHeroLight.src}"); } .hero ~ .sample .sample__bg { background-image: url("${afterHeroLight.src}"); } }`,
+].join(" ");
+
+const who = (w: "desk" | "caller") => (w === "desk" ? t(lang, "hero.desk") : t(lang, "sample.k.caller"));
+const fields = [
+  { n: 1, key: "sample.k.caller", value: call.caught.caller },
+  { n: 2, key: "sample.k.needs", value: call.caught.needs },
+  { n: 3, key: "sample.k.address", value: call.caught.address },
+  { n: 4, key: "sample.k.urgency", value: call.caught.urgency },
+  { n: 5, key: "sample.k.status", value: call.caught.status },
+] as const;
+---
+<section class="sample" data-sample data-state="done" aria-labelledby="sample-title">
+  <div class="sample__bg" aria-hidden="true" data-bg-dark={JSON.stringify(dark)} data-bg-light={JSON.stringify(light)}></div>
+  <Fragment set:html={`<noscript><style>${noScriptCss}</style></noscript>`} />
+  <div class="g-wash sample__wash" aria-hidden="true"></div>
+
+  <div class="wrap sample__inner">
+    <div class="g-text-panel sample__head">
+      <p class="sample__eyebrow">{t(lang, "sample.eyebrow")}</p>
+      <h2 id="sample-title" class="sample__title">{t(lang, "sample.title")}</h2>
+    </div>
+
+    <div class="sample__row">
+      <div class="g-glass sample-win" role="group" aria-labelledby="sample-window" data-sample-console>
+        <div class="sample-win__bar">
+          <span class="sample-win__air">
+            <span class="g-lamp" aria-hidden="true"></span>
+            <span class="sample-win__state">
+              <span class="sample-win__state-on">{t(lang, "sample.onAir")}</span>
+              <span class="sample-win__state-end">{t(lang, "sample.ended")}</span>
+            </span>
+          </span>
+          <span class="sample-win__title" id="sample-window">{t(lang, "sample.window")}</span>
+        </div>
+
+        {/* Phones only: the phone mockup sits below the console there, so this banner shows the text landing in view. */}
+        <div class="sample-win__arrival" aria-hidden="true" data-arrival>
+          <i></i><span><b>SARVVIS</b> · {call.caught.urgency}<br />{call.caught.caller}</span>
+        </div>
+
+        <div class="sample-win__body">
+          <div class="sample-win__main">
+            <p class="sample-win__label">{t(lang, "sample.transcript")}</p>
+            <ol class="g-well sample-tr" aria-live="off" aria-hidden="true">
+              {call.lines.map((l) => (
+                <li class:list={["sample-line", `sample-line--${l.who}`, "is-in"]} data-reveals={l.reveals}>
+                  <span class="sample-line__who">{who(l.who)}</span>
+                  <span class="sample-line__text"><span class="sample-line__full">{l.text}</span><span class="sample-line__typed"></span></span>
+                </li>
+              ))}
+            </ol>
+            <div class="sr-only">
+              <p>{call.lines.map((l) => `${who(l.who)}: ${l.text}`).join(" ")}</p>
+            </div>
+          </div>
+
+          <div class="g-text-panel sample-caught">
+            <p class="sample-win__label sample-caught__title">{t(lang, "sample.caught")}</p>
+            <ul class="sample-caught__list">
+              {fields.map((f) => (
+                <li class:list={["sample-f", `sample-f--${f.n}`, "is-in"]} data-field={f.n}>
+                  <span class="g-led is-on" aria-hidden="true"></span>
+                  <span class="sample-f__k">{t(lang, f.key)}</span>
+                  <span class="sample-f__v">{f.n === 5 ? <span class="g-liquid sample-f__pill">{f.value}</span> : f.value}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <figure class="sample-phone">
+        <div class="g-phone">
+          <span class="g-phone-btn g-phone-btn--1"></span><span class="g-phone-btn g-phone-btn--2"></span><span class="g-phone-btn g-phone-btn--3"></span>
+          <div class="g-screen">
+            <div class="sample-phone__island" aria-hidden="true" data-island>
+              <i></i><span class="sample-phone__peek"><b>SARVVIS</b> · {call.caught.urgency}<br />{call.caught.caller}</span>
+            </div>
+            <p class="sample-phone__head">SARVVIS</p>
+            <p class="sample-phone__msg is-in" data-phone-msg>{call.text}</p>
+          </div>
+        </div>
+        <figcaption class="sample-phone__cap">{t(lang, "sample.phone")}</figcaption>
+      </figure>
+    </div>
+
+    <div class="sample__foot">
+      <p class="g-text-panel sample__note">{t(lang, "sample.note")}</p>
+      <button type="button" class="g-press sample__replay" data-sample-replay>{t(lang, "sample.replay")}</button>
+    </div>
+  </div>
+
+  <p class="g-text-panel photo-note sample__photo-note">{t(lang, "hero.photoNote")}</p>
+</section>
+
+<script>
+  import { currentMood } from "../lib/hero-phone.js";
+  import { pickBackdrop, readBackdrops } from "../lib/sample-backdrop.js";
+
+  // Timing as in the approved design: 22 ms a character, then 0.9 s before the next line starts. The phone text lands 1.5 s after the
+  // desk says it marked the job urgent, while the call is still going, because the real urgent text goes out mid-call.
+  const START = 600, PER_CHAR = 22, GAP = 900, TEXT_AFTER = 1500;
+  // On phones the transcript shows only the newest few lines while it plays, so the call stays in view.
+  const WINDOW = 4;
+  // How far ahead of the screen the section counts as near.
+  const NEAR = "600px 0px";
+
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /** Gets the call ready to play: everything the script does to the section, except the backdrop. */
+  function setUpCall(section: HTMLElement): (() => void) | null {
+    const consoleEl = section.querySelector<HTMLElement>("[data-sample-console]");
+    const lines = [...section.querySelectorAll<HTMLLIElement>(".sample-line")];
+    const fields = [...section.querySelectorAll<HTMLElement>("[data-field]")];
+    const msg = section.querySelector<HTMLElement>("[data-phone-msg]");
+    const island = section.querySelector<HTMLElement>("[data-island]");
+    const replay = section.querySelector<HTMLButtonElement>("[data-sample-replay]");
+    const arrival = section.querySelector<HTMLElement>("[data-arrival]");
+    const well = section.querySelector<HTMLElement>(".sample-tr");
+    if (!consoleEl || !msg || !island || !replay || !arrival || !well) return null;
+
+    return () => {
+      section.dataset.js = "";
+
+      let timers: number[] = [];
+      let run = 0;
+      const later = (fn: () => void, ms: number) => { timers.push(window.setTimeout(fn, ms)); };
+
+      /** The height of the tallest run of WINDOW lines, so the phone layout's transcript never jumps while it types.
+       *  Every line keeps its full width in every state (hidden ones are taken out of flow, not shrunk), so this reads
+       *  the same height in any state. The CSS uses it only on narrow screens while the call plays. */
+      const sizeWindow = () => {
+        const h = lines.map((li) => li.offsetHeight);
+        let tallest = 0;
+        for (let i = 0; i + WINDOW <= h.length; i++) tallest = Math.max(tallest, h.slice(i, i + WINDOW).reduce((a, b) => a + b, 0));
+        const pad = getComputedStyle(well);
+        const box = parseFloat(pad.paddingTop) + parseFloat(pad.paddingBottom);
+        well.style.setProperty("--sample-tr-window", `${Math.ceil(tallest + box)}px`);
+      };
+      window.addEventListener("resize", sizeWindow);
+      // Measured again each time a font finishes loading, not only once they all have: a late font changes the lines'
+      // heights, and a stale window shifts the well by a few pixels.
+      document.fonts?.ready.then(sizeWindow);
+      document.fonts?.addEventListener("loadingdone", sizeWindow);
+
+      const reveal = (n: number) => {
+        const f = fields.find((el) => el.dataset.field === String(n));
+        if (!f) return;
+        f.classList.add("is-in");
+        f.querySelector(".g-led")?.classList.add("is-on");
+      };
+
+      /** Back to the start of the call: every line empty and hidden, every light off, no text on the phone. */
+      const reset = () => {
+        timers.forEach((id) => window.clearTimeout(id));
+        timers = [];
+        run += 1;
+        for (const li of lines) {
+          li.classList.remove("is-in", "is-past");
+          const typed = li.querySelector(".sample-line__typed");
+          if (typed) { typed.textContent = ""; typed.classList.remove("is-typing"); }
+        }
+        for (const f of fields) { f.classList.remove("is-in"); f.querySelector(".g-led")?.classList.remove("is-on"); }
+        msg.classList.remove("is-in");
+        island.classList.remove("is-open");
+        arrival.classList.remove("is-open");
+        section.dataset.state = "ready";
+        sizeWindow();
+      };
+
+      const typeInto = (el: Element, text: string, mine: number, done: () => void) => {
+        let k = 0;
+        el.classList.add("is-typing");
+        const step = () => {
+          if (mine !== run) return;
+          k += 1;
+          el.textContent = text.slice(0, k);
+          if (k < text.length) later(step, PER_CHAR);
+          else { el.classList.remove("is-typing"); done(); }
+        };
+        step();
+      };
+
+      const play = () => {
+        reset();
+        const mine = run;
+        section.dataset.state = "playing";
+        let at = START;
+        lines.forEach((li, i) => {
+          const text = li.querySelector(".sample-line__full")?.textContent ?? "";
+          const typed = li.querySelector(".sample-line__typed");
+          const n = Number(li.dataset.reveals ?? 0);
+          const ends = at + text.length * PER_CHAR;
+          later(() => {
+            if (mine !== run || !typed) return;
+            li.classList.add("is-in");
+            // Lines more than WINDOW back from the newest step out of the phone layout's window (CSS hides them there).
+            lines.forEach((older, j) => older.classList.toggle("is-past", j <= i - WINDOW));
+            typeInto(typed, text, mine, () => { if (n) reveal(n); });
+          }, at);
+          if (n === 5) {
+            // The island closes again; the console's arrival banner stays open as the phone reader's proof.
+            later(() => { if (mine === run) { island.classList.add("is-open"); arrival.classList.add("is-open"); msg.classList.add("is-in"); } }, ends + TEXT_AFTER);
+            later(() => { if (mine === run) island.classList.remove("is-open"); }, ends + TEXT_AFTER + 2600);
+          }
+          at = ends + GAP;
+        });
+        later(() => { if (mine === run) section.dataset.state = "done"; }, at);
+      };
+
+      // Wait at the start of the call until the console scrolls into view, then play once.
+      reset();
+      let started = false;
+      const io = new IntersectionObserver((entries) => {
+        if (started || !entries.some((e) => e.isIntersecting)) return;
+        started = true;
+        io.disconnect();
+        play();
+      }, { threshold: 0.35 });
+      io.observe(consoleEl);
+
+      /** How far to scroll so the console's top sits just under the sticky header (8 px below it). */
+      const offset = () => {
+        const header = document.querySelector<HTMLElement>(".site-header");
+        const under = Math.max(0, header?.getBoundingClientRect().bottom ?? 0);
+        const top = consoleEl.getBoundingClientRect().top;
+        return { inView: top >= under && top < window.innerHeight, by: top - under - 8 };
+      };
+      let presses = 0;
+      /** After a replay starts, bring the console's top to just under the sticky header if it is not on screen there.
+       *  On phones the finished call is much taller than the playing one, so pressing Replay at the end would otherwise
+       *  leave the replay playing above the top of the screen. Where the console is already in view, nothing moves. */
+      const keepInView = () => {
+        const first = offset();
+        if (first.inView) return;
+        const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+        window.scrollBy({ top: first.by, behavior: smooth ? "smooth" : "auto" });
+        if (!smooth) return;
+        // The page can still move under a smooth scroll (the transcript shrinking above the screen, a font arriving),
+        // which left the console about a hundred pixels short. Once the scroll ends, measure again and
+        // correct once, at once. Only for this press: a later press starts its own.
+        const press = ++presses;
+        let done = false;
+        const correct = () => {
+          window.removeEventListener("scrollend", correct);
+          window.clearTimeout(fallback);
+          if (done || press !== presses) return;
+          done = true;
+          const again = offset();
+          if (Math.abs(again.by) > 2) window.scrollBy({ top: again.by, behavior: "auto" });
+        };
+        window.addEventListener("scrollend", correct);
+        const fallback = window.setTimeout(correct, 1200);
+      };
+
+      replay.addEventListener("click", () => {
+        started = true;
+        io.disconnect();
+        play();
+        keepInView();
+      });
+    };
+  }
+
+  for (const section of document.querySelectorAll<HTMLElement>("[data-sample]")) {
+    const bg = section.querySelector<HTMLElement>(".sample__bg");
+
+    /** The backdrop for the theme on screen: the first of its photos that is not the hero's. */
+    let backdropShown = false;
+    const showBackdrop = () => {
+      if (!bg) return;
+      const list = readBackdrops(currentMood() === "light" ? bg.dataset.bgLight : bg.dataset.bgDark);
+      const hero = document.querySelector<HTMLElement>("[data-hero]")?.dataset.photo ?? null;
+      const b = pickBackdrop(list, hero);
+      backdropShown = true;
+      if (!b || bg.dataset.photo === String(b.n)) return;
+      bg.style.backgroundImage = `url("${b.src}")`;
+      bg.dataset.photo = String(b.n);
+    };
+    // The hero swaps its photo on the same event; pick after it has, so the two never match.
+    document.addEventListener("sarvvis:theme", () => { if (backdropShown) window.setTimeout(showBackdrop, 0); });
+
+    // Reduced motion: the markup already is the finished call. No typing, no replay; the backdrop still comes.
+    const startCall = reduced ? null : setUpCall(section);
+
+    // The section starts right at the bottom of the first screen on most screens, inside any look-ahead margin, so being
+    // near is not enough: it also waits for the visitor to scroll, unless it is on screen already. Then the backdrop
+    // photo and the call's script start together, well before the section shows (the home page's
+    // long tasks: the call's set-up reads the layout, which cost a long task at load).
+    // Nothing is watched until the page has loaded: on a slow line the layout moves while the style sheets and fonts
+    // arrive, and a passing frame with the section on screen would fetch the backdrop alongside the hero photo.
+    let near = false, woken = false;
+    const wake = () => {
+      if (woken) return;
+      woken = true;
+      watch.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      showBackdrop();
+      startCall?.();
+    };
+    const onScroll = () => { if (near) wake(); };
+    const watch = new IntersectionObserver((entries) => {
+      const e = entries[entries.length - 1];
+      if (!e) return;
+      near = e.isIntersecting;
+      const onScreen = e.boundingClientRect.top < window.innerHeight && e.boundingClientRect.bottom > 0;
+      if (near && (onScreen || window.scrollY > 0)) wake();
+    }, { rootMargin: NEAR });
+    const arm = () => {
+      if (woken) return;
+      watch.observe(section);
+      window.addEventListener("scroll", onScroll, { passive: true });
+    };
+    if (document.readyState === "complete") arm();
+    else window.addEventListener("load", arm, { once: true });
+  }
+</script>
+
+<style>
+  .sample {
+    position: relative; isolation: isolate; overflow: hidden;
+    padding-block: 96px;
+    /* Backings for the phone text, darker or lighter than the kit's glass so the words stay readable over the photo. */
+    --sample-bubble: rgba(14, 22, 25, .62);
+    --sample-urgent: var(--amber);
+  }
+  :root[data-theme="light"] .sample { --sample-bubble: rgba(255, 255, 255, .78); }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) .sample { --sample-bubble: rgba(255, 255, 255, .78); }
+  }
+
+  /* The photo behind the section, softened so the glass has shapes and colour to bend without fighting the words. The
+     script sets the photo itself (see above). */
+  .sample__bg {
+    position: absolute; inset: -24px; z-index: -2;
+    background-color: var(--paper);
+    background-size: cover; background-position: 50% 50%;
+    filter: blur(6px) saturate(1.15);
+  }
+  .sample__wash { z-index: -1; }
+
+  .sample__inner { position: relative; }
+  .sample__head { display: inline-block; max-width: 760px; padding: 24px 28px 26px; margin-bottom: 32px; }
+  .sample__eyebrow {
+    margin: 0 0 10px; color: var(--teal-text);
+    font: 700 13px/1.4 var(--font-body); letter-spacing: .12em; text-transform: uppercase;
+  }
+  .sample__title { margin: 0; font-size: clamp(28px, 3.2vw, 42px); line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance; }
+
+  /* The console first in reading order (the call happens), the phone second (the text arrives). On wide screens the
+     phone sits on the left, as in the approved design. */
+  .sample__row { display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: 36px; align-items: start; }
+  .sample-win { grid-column: 2; grid-row: 1; padding: 0; }
+  .sample-phone { grid-column: 1; grid-row: 1; margin: 0; display: grid; justify-items: center; gap: 12px; }
+
+  /* ---------- the console ---------- */
+  .sample-win__bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
+    padding: 14px 20px 12px; border-bottom: 1px solid var(--edge);
+  }
+  .sample-win__air { display: inline-flex; align-items: center; gap: 10px; padding-left: 4px; }
+  /* Both labels share one cell, so the bar does not jump when "On air" turns into "Call ended". */
+  .sample-win__state { display: inline-grid; font: 800 11px/1.3 var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .sample-win__state > span { grid-area: 1 / 1; }
+  .sample-win__state-end { visibility: hidden; }
+  .sample[data-state="done"] .sample-win__state-on { visibility: hidden; }
+  .sample[data-state="done"] .sample-win__state-end { visibility: visible; }
+  .sample-win__title { margin-left: auto; font-size: 13.5px; font-weight: 600; color: var(--ink); }
+
+  .sample-win__body { display: grid; grid-template-columns: minmax(0, 1fr) 236px; gap: 14px; padding: 14px; }
+  /* The arrival banner exists only in the phone layout with the script running (see the 760 px block). */
+  .sample-win__arrival { display: none; }
+  .sample-win__main { min-width: 0; padding: 2px 2px 0; }
+  .sample-win__label { margin: 0 0 8px; font: 700 11px/1.4 var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+
+  .sample-tr { position: relative; list-style: none; margin: 0; padding: 8px 14px; font-size: 14px; line-height: 1.45; }
+  .sample-line { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 10px; padding: 6px 0; }
+  .sample-line__who { font: 800 11px/1.4 var(--font-body); letter-spacing: .06em; text-transform: uppercase; padding-top: 2px; overflow-wrap: anywhere; }
+  .sample-line--desk .sample-line__who { color: var(--teal-text); }
+  .sample-line--caller .sample-line__who { color: var(--amber); }
+  /* The full line holds its space from the start, so the console never grows or jumps while the words type in. */
+  .sample-line__text { position: relative; min-width: 0; }
+  .sample-line__typed { position: absolute; inset: 0; visibility: hidden; }
+  .sample[data-state="ready"] .sample-line__full, .sample[data-state="playing"] .sample-line__full { visibility: hidden; }
+  .sample[data-state="playing"] .sample-line__typed { visibility: visible; }
+  .sample-line__typed.is-typing::after { content: "▍"; color: var(--teal-text); animation: sample-blink .8s steps(1) infinite; }
+  @keyframes sample-blink { 50% { opacity: 0; } }
+  .sample[data-js] .sample-line { opacity: 0; transform: translateY(6px); transition: opacity .4s cubic-bezier(.2, 0, 0, 1), transform .4s cubic-bezier(.2, 0, 0, 1); }
+  .sample[data-js] .sample-line.is-in { opacity: 1; transform: none; }
+
+  /* What SARVVIS caught: each light comes on as its line plays. */
+  .sample-caught { padding: 14px 16px 16px; align-self: start; }
+  .sample-caught__title { margin: 0; }
+  .sample-caught__list { list-style: none; margin: 0; padding: 0; }
+  .sample-f { display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: 10px; align-items: start; margin-top: 13px; }
+  .sample-f .g-led { grid-column: 1; grid-row: 1 / span 2; }
+  .sample-f__k { grid-column: 2; font-size: 10.5px; line-height: 1.4; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .sample-f__v { grid-column: 2; margin-top: 2px; font-weight: 700; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+  .sample-f--4 .sample-f__v { color: var(--sample-urgent); }
+  .sample-f__pill { display: inline-block; margin-top: 3px; padding: 5px 12px; font: 800 12px/1.4 var(--font-body); color: var(--ink); }
+  .sample[data-js] .sample-f__v { opacity: .28; transition: opacity .5s cubic-bezier(.2, 0, 0, 1); }
+  .sample[data-js] .sample-f.is-in .sample-f__v { opacity: 1; }
+
+  /* ---------- the phone ---------- */
+  .sample-phone .g-phone { flex: none; }
+  .sample-phone__island {
+    position: absolute; left: 50%; top: 10px; z-index: 3; transform: translateX(-50%);
+    width: 78px; height: 24px; border-radius: 14px; background: #000; color: #fff;
+    display: flex; align-items: center; gap: 8px; padding: 0 10px; overflow: hidden; font-size: 11px;
+    transition: width .6s cubic-bezier(.3, 1.4, .5, 1), height .6s cubic-bezier(.3, 1.4, .5, 1), border-radius .6s;
+  }
+  .sample-phone__island.is-open { width: 200px; height: 56px; border-radius: 24px; }
+  .sample-phone__island i { flex: none; width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(#36d0c2, #0f5e59); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); opacity: 0; transition: opacity .3s .25s; }
+  .sample-phone__peek { opacity: 0; white-space: nowrap; line-height: 1.3; transition: opacity .3s .25s; }
+  .sample-phone__island.is-open i, .sample-phone__island.is-open .sample-phone__peek { opacity: 1; }
+
+  .sample-phone__head { position: relative; z-index: 1; margin: 0; padding: 46px 0 8px; text-align: center; font-size: 13px; font-weight: 700; color: var(--ink); }
+  .sample-phone__msg {
+    position: relative; z-index: 1; margin: 6px 10px 0; padding: 10px 12px;
+    border-radius: 18px 18px 18px 6px; border: 1px solid var(--edge);
+    background: var(--sample-bubble); color: var(--ink);
+    -webkit-backdrop-filter: blur(10px) saturate(160%); backdrop-filter: blur(10px) saturate(160%);
+    font-size: 12px; line-height: 1.42; overflow-wrap: anywhere;
+  }
+  .sample[data-js] .sample-phone__msg { opacity: 0; transform: translateY(14px) scale(.96); transition: opacity .55s cubic-bezier(.2, 0, 0, 1), transform .55s cubic-bezier(.3, 1.3, .5, 1); }
+  .sample[data-js] .sample-phone__msg.is-in { opacity: 1; transform: none; }
+  .sample-phone__cap { margin: 0; padding: 4px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--ink); background: var(--glass-strong); }
+
+  /* ---------- note and replay ---------- */
+  .sample__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; margin-top: 32px; }
+  .sample__note { flex: 1 1 420px; max-width: 760px; margin: 0; padding: 14px 18px; font-size: 15.5px; line-height: 1.55; color: var(--ink); }
+  .sample:not([data-js]) .sample__replay { display: none; }
+
+  @media (max-width: 1000px) {
+    .sample-win__body { grid-template-columns: minmax(0, 1fr); }
+    .sample-caught__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); column-gap: 18px; }
+  }
+  /* Narrow: the console, then the phone under it, both centred. */
+  @media (max-width: 760px) {
+    .sample { padding-block: 56px; }
+    .sample__row { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+    .sample-win, .sample-phone { grid-column: 1; grid-row: auto; }
+    .sample__head { display: block; padding: 20px 18px 22px; margin-bottom: 22px; }
+    .sample-win__bar { padding: 12px 14px 10px; }
+    .sample-win__title { margin-left: 0; flex-basis: 100%; }
+    .sample-win__body { padding: 10px; gap: 10px; }
+    .sample-tr { padding: 6px 10px; font-size: 13.5px; }
+    .sample-line { grid-template-columns: 64px minmax(0, 1fr); gap: 8px; }
+    .sample__foot { margin-top: 24px; }
+    .sample__note { flex-basis: 100%; }
+    /* Two columns of caught fields, status across the bottom, so the lights sit close under the transcript. */
+    .sample-caught { padding: 12px 14px 14px; }
+    .sample-caught__list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
+    .sample-f { margin-top: 10px; align-content: start; }
+    .sample-f--5 { grid-column: 1 / -1; }
+
+    /* While the call plays, the transcript is a window on the newest four lines, held at the height of the tallest four
+       so it never jumps, and newest at the bottom. Lines not yet said and lines scrolled past leave the flow at full
+       width, so the script can still measure them. Once the call is done the well opens to all ten lines; that only
+       pushes what is below it down. */
+    .sample[data-js]:is([data-state="ready"], [data-state="playing"]) .sample-tr {
+      display: flex; flex-direction: column; justify-content: flex-end; height: var(--sample-tr-window, auto); overflow: hidden;
+    }
+    .sample[data-js]:is([data-state="ready"], [data-state="playing"]) .sample-line:is(.is-past, :not(.is-in)) {
+      position: absolute; top: 0; left: 10px; right: 10px; visibility: hidden;
+    }
+    .sample[data-js]:is([data-state="ready"], [data-state="playing"]) .sample-line:is(.is-past, :not(.is-in)) .sample-line__typed { visibility: hidden; }
+
+    /* The text landing, shown at the top of the console so a phone reader sees it without scrolling. It keeps its space
+       from the start (transform and opacity only), so nothing moves when it opens or when the well grows. */
+    .sample[data-js] .sample-win__arrival {
+      display: flex; align-items: center; gap: 10px; margin: 10px 10px 0; padding: 8px 14px 8px 10px;
+      border-radius: 22px; background: #000; color: #fff; font-size: 12.5px; line-height: 1.35;
+      opacity: 0; transform: translateY(-10px);
+      transition: opacity .45s cubic-bezier(.2, 0, 0, 1), transform .55s cubic-bezier(.3, 1.3, .5, 1);
+    }
+    .sample[data-js] .sample-win__arrival.is-open { opacity: 1; transform: none; }
+    .sample-win__arrival i { flex: none; width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(#36d0c2, #0f5e59); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sample__replay, .sample[data-js] .sample-win__arrival { display: none; }
+    .sample-line, .sample-f__v, .sample-phone__msg, .sample-phone__island, .sample-phone__island i, .sample-phone__peek { transition: none !important; }
+    .sample-line__typed.is-typing::after { animation: none; }
+  }
+</style>

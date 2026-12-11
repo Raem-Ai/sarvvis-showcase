@@ -1,0 +1,57 @@
+---
+import Base from "../layouts/Base.astro";
+import PriceTable from "../components/PriceTable.astro";
+import Faq from "../components/Faq.astro";
+import { t, type Lang } from "../i18n/index.js";
+import { loadDoc } from "../lib/legal.js";
+import { PRICES } from "../lib/prices.js";
+import "../styles/section.css";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const title = `${lang === "es" ? "Precios" : "Pricing"} | ${t(lang, "site.name")}`;
+---
+<Base lang={lang} page="pricing" title={title} description={t(lang, "pricing.sub")}>
+  <section class="sec pricing-head" aria-labelledby="pricing-title">
+    <div class="wrap">
+      <div class="sec__head pricing-head__inner">
+        <p class="sec__eyebrow">{t(lang, "nav.pricing")}</p>
+        <h1 id="pricing-title" class="pricing-head__title">{t(lang, "pricing.title")}</h1>
+        <p class="pricing-head__sub">{t(lang, "pricing.sub")}</p>
+      </div>
+    </div>
+  </section>
+
+  <PriceTable lang={lang} />
+
+  <section class="sec pricing-faq" data-pricing-faq aria-labelledby="pricing-faq-title">
+    <div class="wrap pricing-faq__inner">
+      <h2 id="pricing-faq-title" class="sec__title pricing-faq__title">{t(lang, "faqShort.title")}</h2>
+      <div class="pricing-faq__list">
+        <Faq lang={lang} items={[
+          { q: "faq.minutes.q", a: { key: "faq.minutes.a", vars: { rate: PRICES.overage } } },
+          { q: "faq.trial.q", a: { key: "faq.trial.a", vars: { fee: PRICES.setupFee } } },
+          { q: "faq.cancel.q", a: { md: loadDoc("cancel", lang).html } },
+        ]} />
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .pricing-head { padding-top: 72px; padding-bottom: 40px; }
+  .pricing-head__inner { margin-bottom: 0; }
+  .pricing-head__title { margin: 0; font-size: clamp(36px, 5vw, 60px); line-height: 1.04; letter-spacing: -0.03em; text-wrap: balance; }
+  .pricing-head__sub { margin: 18px 0 0; max-width: 52ch; color: var(--muted); font-size: clamp(17px, 1.6vw, 20px); line-height: 1.5; }
+
+  .pricing-faq { padding-bottom: 32px; }
+  .pricing-faq__inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 20px 64px; align-items: start; }
+  .pricing-faq__title { max-width: 14ch; }
+  @media (max-width: 860px) {
+    .pricing-faq__inner { grid-template-columns: minmax(0, 1fr); }
+    .pricing-faq__title { max-width: none; }
+  }
+  @media (max-width: 760px) {
+    .pricing-head { padding-top: 48px; padding-bottom: 28px; }
+  }
+</style>

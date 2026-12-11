@@ -1,0 +1,58 @@
+/* Shared look for the plain-paper sections under the photo sections (home steps, price, trust and FAQ, reused by the other pages).
+   Each section is its own stacking context. It clips its glow sideways only, so a glow never pushes the page wider,
+   and a glow that reaches past the top or bottom fades into the next section instead of ending on a hard line. */
+.sec { position: relative; isolation: isolate; overflow-x: clip; padding-block: 96px; }
+.sec + .sec { padding-top: 24px; }
+.sec__head { max-width: 760px; margin-bottom: 36px; }
+.sec__eyebrow {
+  margin: 0 0 10px; color: var(--teal-text);
+  font: 700 13px/1.4 var(--font-body); letter-spacing: .12em; text-transform: uppercase;
+}
+.sec__title { margin: 0; font-size: clamp(28px, 3.2vw, 42px); line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance; }
+/* A soft colour glow behind a piece of glass, so the frosting has something to work on over plain paper. Fainter on
+   light paper, where the glass's saturation turns full-strength teal into a cyan stain. */
+.g-orb.sec__glow { width: 460px; height: 460px; opacity: .22; z-index: -1; }
+:root[data-theme="light"] .g-orb.sec__glow { opacity: .1; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .g-orb.sec__glow { opacity: .1; } }
+/* The secondary action next to the amber press: a glass button that reads as a link to more detail. */
+.sec__more {
+  /* The resting and hover edges are properties, so the light theme can change them without beating the hover rule. */
+  --more-edge: var(--edge); --more-edge-hover: color-mix(in srgb, var(--teal) 60%, transparent);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 10px 20px;
+  border-radius: 12px; font-weight: 700; font-size: 15px; text-decoration: none; color: var(--ink);
+  background: var(--glass-strong); border: 1px solid var(--more-edge);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .28), inset 0 1px 0 var(--edge-hi);
+  transition: color .15s, border-color .15s;
+}
+.sec__more:hover { color: var(--teal-text); border-color: var(--more-edge-hover); }
+:root[data-theme="light"] .sec__more { box-shadow: 0 8px 20px rgba(13, 21, 23, .08), inset 0 1px 0 var(--edge-hi); --more-edge: rgba(13, 21, 23, .14); --more-edge-hover: color-mix(in srgb, var(--teal-text) 70%, transparent); }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .sec__more { box-shadow: 0 8px 20px rgba(13, 21, 23, .08), inset 0 1px 0 var(--edge-hi); --more-edge: rgba(13, 21, 23, .14); --more-edge-hover: color-mix(in srgb, var(--teal-text) 70%, transparent); }
+}
+.sec__more svg { flex: none; }
+@media (max-width: 760px) {
+  .sec { padding-block: 64px; }
+  .sec + .sec { padding-top: 16px; }
+  .sec__head { margin-bottom: 24px; }
+  .g-orb.sec__glow { width: 300px; height: 300px; }
+}
+@media (prefers-reduced-motion: reduce) { .sec__more { transition: none; } }
+
+/* "Photo is illustrative." on every AI-generated photo: the hero, the Home Services band and the example call's backdrop
+   share this one look. It is a text panel (g-text-panel) trimmed small, in the photo's bottom right
+   corner unless its section places it. On phones it sits over the bright top of a photo card, so it turns compact with
+   its own stronger backing (the kit's 62% fell to about 4.45:1 over photo 1's bright sky). The band and the example call
+   turn compact at 820 px and narrower; the hero at 640 px, where its photo becomes a card (photo-note--card-640). */
+.g-text-panel.photo-note {
+  --photo-note-card: rgba(5, 6, 7, .8);
+  position: absolute; z-index: 2; right: 16px; bottom: 16px; margin: 0;
+  padding: 5px 12px; border-radius: 10px; font-size: 12.5px; line-height: 1.4; color: var(--muted);
+}
+:root[data-theme="light"] .g-text-panel.photo-note { --photo-note-card: rgba(255, 255, 255, .9); }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .g-text-panel.photo-note { --photo-note-card: rgba(255, 255, 255, .9); } }
+@media (max-width: 820px) {
+  .g-text-panel.photo-note:not(.photo-note--card-640) { padding: 3px 9px; border-radius: 9px; font-size: 11.5px; background: var(--photo-note-card); }
+}
+@media (max-width: 640px) {
+  .g-text-panel.photo-note.photo-note--card-640 { padding: 3px 9px; border-radius: 9px; font-size: 11.5px; background: var(--photo-note-card); }
+}

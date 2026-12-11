@@ -1,0 +1,59 @@
+---
+// The four set-up steps as one piece of glass: a groove joins each numbered stop to the next, left to right on wide
+// screens and top to bottom on phones, because the content really is a sequence. `detailed` (the How It Works page)
+// adds each step's longer paragraph under its line; without it the markup is exactly the home page's.
+import { t, type Key, type Lang } from "../i18n/index.js";
+
+interface Props { lang: Lang; detailed?: boolean }
+const { lang, detailed = false } = Astro.props;
+const STEPS = [1, 2, 3, 4] as const;
+const title = (n: (typeof STEPS)[number]): Key => `steps.${n}.t`;
+const body = (n: (typeof STEPS)[number]): Key => `steps.${n}.d`;
+const more = (n: (typeof STEPS)[number]): Key => `steps.${n}.more`;
+---
+<div class="g-glass steps">
+  <ol class="steps__list" role="list">
+    {STEPS.map((n) => (
+      <li class="step">
+        <span class="step__stop" aria-hidden="true">{n}</span>
+        <div class="step__text">
+          <h3 class="step__title">{t(lang, title(n))}</h3>
+          <p class="step__body">{t(lang, body(n))}</p>
+          {detailed && <p class="step__more">{t(lang, more(n))}</p>}
+        </div>
+      </li>
+    ))}
+  </ol>
+</div>
+
+<style>
+  .steps { --stop: 48px; padding: 32px 32px 34px; }
+  .steps__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
+  .step { position: relative; display: grid; gap: 18px; align-content: start; }
+  /* The groove from this stop to the next one: the kit's well, drawn behind the stops. */
+  .step:not(:last-child)::before {
+    content: ""; position: absolute; z-index: 0; height: 8px; border-radius: 999px;
+    top: calc(var(--stop) / 2 - 4px); left: calc(var(--stop) / 2); width: calc(100% + 28px);
+    background: var(--well); box-shadow: inset 0 2px 6px rgba(0, 0, 0, .3);
+  }
+  .step__stop, .step__text { position: relative; z-index: 1; }
+  .step__stop {
+    display: grid; place-items: center; width: var(--stop); height: var(--stop); border-radius: 50%;
+    font: 700 19px/1 var(--font-display); color: var(--on-teal);
+    background: var(--teal-cap);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .7), 0 0 0 5px var(--paper), 0 0 0 6px var(--edge);
+  }
+  .step__title { margin: 0 0 8px; font-size: 21px; line-height: 1.2; letter-spacing: -0.01em; text-wrap: balance; }
+  .step__body { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.55; text-wrap: pretty; }
+  .step__more { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); color: var(--muted); font-size: 15.5px; line-height: 1.6; text-wrap: pretty; }
+
+  /* Two by two would break the groove, so the steps stack with the groove running down the left. */
+  @media (max-width: 960px) {
+    .steps { --stop: 44px; padding: 26px 22px 28px; }
+    .steps__list { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+    .step:not(:last-child)::before { width: 8px; height: calc(100% + 26px); top: calc(var(--stop) / 2); left: calc(var(--stop) / 2 - 4px); }
+    .step { grid-template-columns: var(--stop) minmax(0, 1fr); gap: 16px; }
+    .step__text { padding-top: 9px; }
+    .step__title { font-size: 19px; margin-bottom: 4px; }
+  }
+</style>

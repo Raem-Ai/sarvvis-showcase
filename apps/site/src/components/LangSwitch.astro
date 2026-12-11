@@ -1,0 +1,18 @@
+---
+import { localePath, otherLang, t, type Lang } from "../i18n/index.js";
+
+interface Props { lang: Lang; pagePath: string }
+const { lang, pagePath } = Astro.props;
+const to = otherLang(lang);
+---
+<a class="lang-switch" href={localePath(to, pagePath)} hreflang={to} lang={to} aria-label={t(lang, "lang.switchLabel")}>
+  {t(lang, "lang.switch")}
+</a>
+
+<style>
+  .lang-switch {
+    display: inline-flex; align-items: center; min-height: 44px; padding-inline: 10px;
+    font-weight: 600; font-size: 15px; text-decoration: none; color: var(--ink); border-radius: 10px;
+  }
+  .lang-switch:hover { color: var(--teal-text); }
+</style>

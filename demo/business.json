@@ -1,0 +1,31 @@
+{
+  "name": "Coral Breeze Cooling (fictional)",
+  "assistantName": "Brisa",
+  "greeting": {
+    "en": "Thanks for calling Coral Breeze Cooling. I'm Brisa, the automated assistant. How can I help?",
+    "es": "Gracias por llamar a Coral Breeze Cooling. Soy Brisa, la asistente automatizada. ¿En qué le puedo ayudar?"
+  },
+  "timezone": "America/New_York",
+  "hours": {
+    "mon": ["08:00", "18:00"],
+    "tue": ["08:00", "18:00"],
+    "wed": ["08:00", "18:00"],
+    "thu": ["08:00", "18:00"],
+    "fri": ["08:00", "18:00"],
+    "sat": ["09:00", "13:00"],
+    "sun": null
+  },
+  "services": ["AC repair", "AC tune-ups and maintenance", "New AC system installs", "Duct cleaning"],
+  "serviceArea": ["Coral Bay", "Palm Shore", "Mangrove Point"],
+  "fees": [
+    { "name": "Diagnostic visit", "amount": "$89, credited toward the repair if the customer goes ahead" },
+    { "name": "After-hours visit", "amount": "$149" }
+  ],
+  "phone": "+1 (305) 555-0100",
+  "email": "hello@coralbreeze.example",
+  "urgentWhen": [
+    "No cooling while a baby, an older person or someone sick is at home",
+    "Water leaking from the indoor unit",
+    "A burning smell from the unit, once everyone is safe"
+  ]
+}

@@ -1,0 +1,61 @@
+---
+// The home page's look at the price. Every figure comes from the checkout's own list (PRICES), never typed here.
+import { fill, localePath, t, type Lang } from "../i18n/index.js";
+import { PRICES } from "../lib/prices.js";
+import { PAGE_PATHS } from "../site.js";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const check = "M5 12.5l4.2 4.2L19 7";
+---
+<section class="sec preview" data-preview aria-labelledby="preview-title">
+  <span class="g-orb g-orb--teal sec__glow preview__glow" aria-hidden="true"></span>
+  <div class="wrap preview__inner">
+    <div class="sec__head preview__head">
+      <p class="sec__eyebrow">{t(lang, "preview.eyebrow")}</p>
+      <h2 id="preview-title" class="sec__title">{t(lang, "preview.title")}</h2>
+    </div>
+
+    <div class="g-glass preview__card">
+      <p class="preview__price">
+        <span class="preview__amount">{PRICES.selfServe.monthly}</span>
+        <span class="preview__per">{t(lang, "preview.perMonth")}</span>
+      </p>
+      <p class="g-well preview__minutes">
+        <span class="preview__count">{PRICES.selfServe.minutes}</span>
+        <span>{t(lang, "preview.minutes")}</span>
+      </p>
+      <ul class="preview__list" role="list">
+        <li><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d={check} /></svg>{t(lang, "preview.bilingual")}</li>
+        <li><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d={check} /></svg>{fill(t(lang, "preview.trial"), { days: PRICES.trialDays })}</li>
+      </ul>
+      <a class="sec__more preview__cta" href={localePath(lang, PAGE_PATHS.pricing)}>{t(lang, "preview.cta")}</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .preview__inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: 40px 64px; align-items: center; }
+  .preview__head { margin-bottom: 0; }
+  .preview__glow { top: 10%; right: max(-120px, calc((100% - 1200px) / 2 - 60px)); }
+
+  .preview__card { padding: 30px 30px 32px; display: grid; gap: 22px; }
+  .preview__price { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+  .preview__amount { font: 600 clamp(56px, 6vw, 76px)/1 var(--font-display); letter-spacing: -0.03em; }
+  .preview__per { font-size: 18px; font-weight: 600; color: var(--muted); }
+  .preview__minutes { margin: 0; display: flex; align-items: baseline; gap: 10px; padding: 14px 18px; font-size: 17px; font-weight: 600; }
+  .preview__count { font: 600 28px/1 var(--font-display); color: var(--teal-text); }
+  .preview__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; font-size: 17px; }
+  .preview__list li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; align-items: start; line-height: 1.45; }
+  .preview__list svg { margin-top: 2px; fill: none; stroke: var(--teal-text); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .preview__cta { justify-self: start; }
+
+  @media (max-width: 860px) {
+    .preview__inner { grid-template-columns: minmax(0, 1fr); }
+    .preview__card { max-width: 520px; }
+  }
+  @media (max-width: 600px) {
+    .preview__card { padding: 24px 20px 24px; gap: 18px; }
+    .preview__cta { justify-self: stretch; }
+  }
+</style>

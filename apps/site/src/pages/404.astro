@@ -1,0 +1,8 @@
+---
+import Base from "../layouts/Base.astro";
+import NotFoundView from "../views/NotFoundView.astro";
+import { t } from "../i18n/index.js";
+---
+<Base lang="en" page="notFound" title={`${t("en", "notFound.title")} | ${t("en", "site.name")}`} description={t("en", "notFound.body")}>
+  <NotFoundView lang="en" />
+</Base>

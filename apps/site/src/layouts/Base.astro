@@ -1,0 +1,89 @@
+---
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/600.css";
+import "@fontsource/inter/700.css";
+import "@fontsource/inter/800.css";
+import "@fontsource/space-grotesk/600.css";
+import "@raem/glass/tokens.css";
+import "@raem/glass/glass.css";
+import { FILTERS_SVG } from "@raem/glass";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import Seo from "../components/Seo.astro";
+import { t, type Lang } from "../i18n/index.js";
+import type { PageKey } from "../site.js";
+
+interface Props {
+  lang: Lang;
+  page: PageKey | "notFound";
+  title: string;
+  description: string;
+}
+const { lang, page, title, description } = Astro.props;
+const htmlLang = lang === "es" ? "es-US" : "en-US";
+---
+<!doctype html>
+<html lang={htmlLang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <Seo lang={lang} page={page} title={title} description={description} />
+    <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/brand/favicon-16.png" />
+    {/* Last, so browsers that draw SVG icons take it over the sized PNGs above. */}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+    <script is:inline>
+      try { const s = localStorage.getItem("sarvvis-theme"); if (s === "light" || s === "dark") document.documentElement.dataset.theme = s; } catch {}
+    </script>
+  </head>
+  <body>
+    <Fragment set:html={FILTERS_SVG} />
+    <a class="skip-link" href="#main">{t(lang, "a11y.skip")}</a>
+    <Header lang={lang} page={page} />
+    <main id="main" tabindex="-1"><slot /></main>
+    <Footer lang={lang} page={page} />
+    <script>
+      import { applyLiquid } from "@raem/glass";
+      applyLiquid(document.documentElement, navigator, location.search);
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+    background: var(--paper); color: var(--ink); font-family: var(--font-body);
+    font-size: 16px; line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  main { flex: 1 0 auto; }
+  main:focus { outline: none; }
+  a { color: inherit; }
+  img { max-width: 100%; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; }
+  .wrap { width: 100%; max-width: 1200px; margin-inline: auto; padding-inline: 24px; }
+  @media (max-width: 600px) { .wrap { padding-inline: 16px; } }
+  .sr-only {
+    position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  .skip-link {
+    position: absolute; left: 16px; top: -100px; z-index: 100;
+    padding: 10px 16px; border-radius: 10px; font-weight: 700; text-decoration: none;
+    background: var(--teal); color: #03201d;
+  }
+  .skip-link:focus { top: 16px; outline: 3px solid var(--ink); outline-offset: 2px; }
+  :where(a, button, summary):focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; border-radius: 6px; }
+  /* On light paper the brand teal is about 1.75:1, under the 3:1 a focus ring needs; the light theme's teal text colour
+     is about 6:1. These rules score above the kit's own .g-press, .g-seg and .g-switch rings, so those follow too. Dark
+     keeps the brand teal. */
+  :root[data-theme="light"] :where(a, button, summary):focus-visible { outline-color: var(--teal-text); }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) :where(a, button, summary):focus-visible { outline-color: var(--teal-text); }
+  }
+</style>

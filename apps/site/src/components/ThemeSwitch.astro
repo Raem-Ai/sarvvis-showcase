@@ -1,0 +1,66 @@
+---
+import { t, type Lang } from "../i18n/index.js";
+
+interface Props { lang: Lang; showLabel?: boolean }
+const { lang, showLabel = false } = Astro.props;
+// role="switch" with aria-checked: the glass kit's g-switch draws its on state from aria-checked. On means the light theme.
+const name = `${t(lang, "theme.label")}: ${t(lang, "theme.light")}`;
+---
+<button type="button" class="g-switch theme-switch" role="switch" aria-checked="false" aria-label={name} title={t(lang, "theme.label")} data-theme-switch>
+  {showLabel && <span class="theme-switch__text" aria-hidden="true">{t(lang, "theme.label")}</span>}
+  <span class="g-track" aria-hidden="true">
+    <span class="g-knob">
+      <svg class="theme-switch__moon" viewBox="0 0 24 24" width="14" height="14"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="currentColor" /></svg>
+      <svg class="theme-switch__sun" viewBox="0 0 24 24" width="14" height="14"><circle cx="12" cy="12" r="4.5" fill="currentColor" /><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /></g></svg>
+    </span>
+  </span>
+</button>
+
+<style>
+  .theme-switch { min-height: 44px; }
+  .theme-switch__text { font-weight: 600; font-size: 15px; }
+  .g-knob { display: grid; place-items: center; color: #3a4246; }
+  .g-knob svg { grid-area: 1 / 1; transition: opacity .2s; }
+  .theme-switch__sun { opacity: 0; }
+  .theme-switch[aria-checked="true"] .theme-switch__sun { opacity: 1; }
+  .theme-switch[aria-checked="true"] .theme-switch__moon { opacity: 0; }
+  /* No knob slide on page load, only when the person flips it. */
+  .theme-switch:not([data-ready]) .g-knob, .theme-switch:not([data-ready]) svg { transition: none; }
+  @media (prefers-reduced-motion: reduce) { .g-knob svg { transition: none; } }
+</style>
+
+<script>
+  // The theme the visitor sees comes from one place, the same function the hero uses.
+  import { currentMood as current } from "../lib/hero-phone.js";
+
+  type Theme = "light" | "dark";
+  const root = document.documentElement;
+  const prefersLight = window.matchMedia("(prefers-color-scheme: light)");
+  const switches = () => document.querySelectorAll<HTMLButtonElement>("[data-theme-switch]");
+
+  function sync(): void {
+    const light = current() === "light";
+    for (const b of switches()) b.setAttribute("aria-checked", String(light));
+  }
+  function announce(theme: Theme): void {
+    document.dispatchEvent(new CustomEvent("sarvvis:theme", { detail: theme }));
+  }
+
+  sync();
+  requestAnimationFrame(() => { for (const b of switches()) b.dataset.ready = ""; });
+  for (const b of switches()) {
+    b.addEventListener("click", () => {
+      const next: Theme = current() === "light" ? "dark" : "light";
+      root.dataset.theme = next;
+      try { localStorage.setItem("sarvvis-theme", next); } catch {}
+      sync();
+      announce(next);
+    });
+  }
+  // With no choice saved, the page follows the device; keep the switch and the hero in step when the device flips.
+  prefersLight.addEventListener("change", () => {
+    if (root.dataset.theme === "light" || root.dataset.theme === "dark") return;
+    sync();
+    announce(current());
+  });
+</script>

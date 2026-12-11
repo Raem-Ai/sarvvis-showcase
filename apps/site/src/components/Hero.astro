@@ -1,0 +1,348 @@
+---
+// The home hero: one full-screen photo per visit, picked at random in the browser (never last visit's), with the
+// example call that belongs to that photo. Only the chosen photo downloads: the img has no src until the script picks.
+// The pick runs in a small inline script right after the img (heroBoot in hero-phone.ts), so the download starts while
+// the page is still arriving, not after all of it has been read.
+// At 640 px and narrower the same photo becomes a rounded card under the headline
+// with the call laid over its lower part; CSS moves the pieces, so there is still one photo and one download.
+import type { ImageMetadata } from "astro";
+import { getImage } from "astro:assets";
+import CallButtons from "./CallButtons.astro";
+import { HEROES, PHONE_CARD_RATIO, type Hero } from "../content/heroes.js";
+import { heroBootScript, phoneSizes, PHONE_COLUMN_MAX, PHONE_GUTTER } from "../lib/hero-phone.js";
+import { pickHero } from "../lib/hero-pick.js";
+import { fill, t, type Lang } from "../i18n/index.js";
+import "../styles/section.css";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+
+const files = import.meta.glob<{ default: ImageMetadata }>("../assets/heroes/hero-*.jpg", { eager: true });
+const photoFile = (n: number): ImageMetadata => {
+  const f = files[`../assets/heroes/hero-${n}.jpg`];
+  if (!f) throw new Error(`Hero photo ${n} is missing from src/assets/heroes`);
+  return f.default;
+};
+const photos: Record<number, { srcset: string; src: string; sizes: string }> = {};
+for (const h of HEROES) {
+  const file = photoFile(h.n);
+  const img = await getImage({ src: file, widths: [640, 1024, 1600, 2560], format: "webp" });
+  photos[h.n] = { srcset: img.srcSet.attribute, src: img.src, sizes: phoneSizes(file.width / file.height, h.phone.zoom) };
+}
+const first = HEROES[0];
+// The crop rides on the stage as custom properties, so the no-JS fallback photo gets it too and a swap changes it.
+const frameStyle = (h: Hero) => `--hero-focus: ${h.focus}; --phone-x: ${h.phone.x}%; --phone-y: ${h.phone.y}%; --phone-zoom: ${h.phone.zoom}`;
+const altTemplate = t(lang, "hero.photoAlt");
+const firstAlt = fill(altTemplate, { label: first.label[lang] });
+// Script blocks are read as raw text, so "<" is escaped to keep "</script>" from ever closing the block early.
+const data = JSON.stringify({ lang, alt: altTemplate, photos, heroes: HEROES }).replace(/</g, "\\u003c");
+const boot = heroBootScript(pickHero, fill);
+---
+<section class="hero" data-hero aria-labelledby="hero-title" style={`--phone-card-ratio: ${PHONE_CARD_RATIO}; --phone-gutter: ${PHONE_GUTTER}px; --phone-col: ${PHONE_COLUMN_MAX}px`}>
+  <div class="hero__stage" style={frameStyle(first)} data-hero-stage>
+    <script type="application/json" id="hero-data" set:html={data}></script>
+    <img id="hero-img" class="hero__photo" fetchpriority="high" sizes={photos[first.n].sizes} alt={firstAlt} />
+    {/* An async module, not a plain inline script: a plain one would wait for the style sheets before it ran. */}
+    <script is:inline type="module" async set:html={boot}></script>
+    <noscript>
+      <img class="hero__photo hero__photo--fallback" src={photos[first.n].src} srcset={photos[first.n].srcset} sizes={photos[first.n].sizes} alt={firstAlt} />
+    </noscript>
+    <div class="g-wash"></div>
+    <span class="g-drop hero__drop hero__drop--1" aria-hidden="true"></span>
+    <span class="g-drop hero__drop hero__drop--2" aria-hidden="true"></span>
+  </div>
+
+  <div class="hero__inner">
+    <div class="g-text-panel hero__text">
+      <p class="hero__eyebrow">{t(lang, "hero.eyebrow")}</p>
+      <h1 id="hero-title" class="hero__title">{t(lang, "home.hero.title")}</h1>
+      <p class="hero__sub">{t(lang, "hero.sub")}</p>
+      <CallButtons lang={lang} variant="hero" />
+    </div>
+
+    <div class="hero__card-slot">
+      <div class="g-glass hero-card" role="group" aria-labelledby="hero-card-title" lang={first.callLang} data-hero-card>
+        <div class="hero-card__swap">
+          <p class="hero-card__chip" lang={lang} data-hero-label>{first.label[lang]}</p>
+          <p class="g-liquid hero-card__pill" id="hero-card-title" lang={lang}>
+            <span>{t(lang, "hero.example")}</span> · <span lang={first.callLang} data-hero-business>{first.business}</span>
+          </p>
+          <dl class="hero-card__call">
+            <div class="hero-card__line hero-card__line--caller">
+              <dt lang={lang}>{t(lang, "hero.caller")}</dt>
+              <dd data-hero-q>{first.q}</dd>
+            </div>
+            <div class="hero-card__line hero-card__line--desk">
+              <dt lang={lang}>{t(lang, "hero.desk")}</dt>
+              <dd data-hero-a>{first.a}</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="g-text-panel photo-note photo-note--card-640 hero__note">{t(lang, "hero.photoNote")}</p>
+</section>
+
+<noscript><style is:inline>.hero-card__swap { visibility: visible !important; opacity: 1 !important; }</style></noscript>
+
+<script>
+  import { pickHero } from "../lib/hero-pick.js";
+  import { currentMood, heroPool, readLastHero, showHeroPhoto, type HeroData } from "../lib/hero-phone.js";
+  import { fill } from "../i18n/index.js";
+  import type { Hero } from "../content/heroes.js";
+
+  type Mood = Hero["mood"];
+
+  const hero = document.querySelector<HTMLElement>("[data-hero]");
+  const dataEl = document.getElementById("hero-data");
+  const img = document.getElementById("hero-img") as HTMLImageElement | null;
+  if (hero && dataEl && img) {
+    const data = JSON.parse(dataEl.textContent ?? "{}") as HeroData<Hero>;
+    const card = hero.querySelector<HTMLElement>("[data-hero-card]");
+    const setText = (sel: string, text: string) => { const el = hero.querySelector(sel); if (el) el.textContent = text; };
+
+    let shown: Hero | null = null;
+    // The call that belongs to the photo.
+    const showCall = (h: Hero) => {
+      setText("[data-hero-label]", h.label[data.lang]);
+      setText("[data-hero-business]", h.business);
+      const biz = hero.querySelector<HTMLElement>("[data-hero-business]");
+      if (biz) biz.lang = h.callLang;
+      setText("[data-hero-q]", h.q);
+      setText("[data-hero-a]", h.a);
+      if (card) card.lang = h.callLang;
+      shown = h;
+    };
+    const show = (h: Hero) => {
+      showHeroPhoto(hero, img, h, data.photos[String(h.n)], fill(data.alt, { label: h.label[data.lang] }));
+      showCall(h);
+    };
+    // On phones (640 px and narrower) the photos kept off phones leave the pool, at load and on a theme change. A resize
+    // never re-picks: one photo per visit.
+    const phone = window.matchMedia("(max-width: 640px)");
+    const pickFor = (mood: Mood, last: number | null): Hero => {
+      const n = pickHero(heroPool(data.heroes, mood, phone.matches), last, Math.random);
+      return data.heroes.find((h) => h.n === n) ?? data.heroes[0];
+    };
+
+    // The inline script after the img (heroBoot) has normally picked the photo already and is listening for its load;
+    // then only the call is filled in here. If it did not run, this picks as before.
+    const booted = data.heroes.find((h) => String(h.n) === hero.dataset.photo);
+    if (booted) showCall(booted);
+    else {
+      const loaded = () => img.setAttribute("data-loaded", "");
+      img.addEventListener("load", loaded);
+      img.addEventListener("error", loaded);
+      show(pickFor(currentMood(), readLastHero()));
+    }
+    hero.dataset.ready = "";
+
+    // One photo for the whole visit. Only a theme change swaps it, to a photo from the other theme's set.
+    document.addEventListener("sarvvis:theme", (e) => {
+      const detail = (e as CustomEvent<unknown>).detail;
+      const mood: Mood = detail === "light" || detail === "dark" ? detail : currentMood();
+      if (shown && shown.mood === mood) return;
+      show(pickFor(mood, shown ? shown.n : readLastHero()));
+    });
+  }
+</script>
+
+<style>
+  /* The photo runs up under the sticky header, whose frosted bar keeps the menu readable over it. The pull is the
+     header's own height, --header-h, which Header.astro sets per breakpoint. */
+  .hero {
+    --hero-under-header: var(--header-h, 78px);
+    position: relative; isolation: isolate; overflow: hidden;
+    margin-top: calc(-1 * var(--hero-under-header));
+    min-height: max(640px, 100vh); min-height: max(640px, 100svh);
+    display: flex; flex-direction: column;
+  }
+  .hero__stage { position: absolute; inset: 0; z-index: 0; background: var(--paper); }
+  .hero__photo {
+    position: absolute; inset: 0; width: 100%; height: 100%; max-width: none;
+    object-fit: cover; object-position: var(--hero-focus, 50% 50%); display: block;
+    opacity: 0; transition: opacity .7s ease;
+  }
+  .hero__photo[data-loaded], .hero__photo--fallback { opacity: 1; }
+  #hero-img:not([src]) { visibility: hidden; }
+
+  /* The drops sit where the photos are open (sky, wall, floor, water): one above the words' top right corner, one under
+     the words' bottom left. Measured from the words' column, so they keep clear of the people in the photos. */
+  .hero__stage { --words-left: max(40px, calc((100% - 1360px) / 2 + 40px)); }
+  .hero__drop--1 { width: 84px; height: 84px; top: calc(var(--hero-under-header) + 18px); left: calc(var(--words-left) + 470px); }
+  .hero__drop--2 { width: 50px; height: 50px; bottom: 26px; left: calc(var(--words-left) + 36px); animation-name: g-float2; animation-duration: 13s; }
+
+  .hero__inner {
+    position: relative; z-index: 2; flex: 1;
+    width: 100%; max-width: 1360px; margin-inline: auto;
+    padding: calc(var(--hero-under-header) + 56px) 40px 88px;
+    display: grid; grid-template-columns: minmax(0, 600px) minmax(0, 1fr); gap: 40px;
+    align-items: end;
+  }
+
+  .hero__text {
+    align-self: center; padding: 34px 36px 36px;
+    -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%);
+  }
+  .hero__eyebrow {
+    margin: 0 0 14px; color: var(--teal-text);
+    font: 700 13px/1.4 var(--font-body); letter-spacing: .12em; text-transform: uppercase;
+  }
+  .hero__title {
+    margin: 0 0 18px; font-family: var(--font-display); font-weight: 600;
+    font-size: clamp(34px, 3.6vw, 58px); line-height: 1.06; letter-spacing: -0.025em; text-wrap: balance;
+  }
+  .hero__sub { margin: 0 0 28px; color: var(--muted); font-size: 18px; line-height: 1.55; max-width: 46ch; text-wrap: pretty; }
+
+  .hero__card-slot { justify-self: end; width: min(100%, 400px); }
+  .hero-card { padding: 18px 18px 20px; border-radius: 24px; }
+  .hero-card__swap { transition: opacity .45s ease; }
+  .hero:not([data-ready]) .hero-card__swap { visibility: hidden; opacity: 0; }
+  .hero-card__chip {
+    display: inline-block; margin: 0 0 10px; padding: 4px 11px; border-radius: 999px;
+    font: 700 11.5px/1.5 var(--font-body); letter-spacing: .1em; text-transform: uppercase;
+    color: var(--teal-text); background: rgba(5, 6, 7, .55); box-shadow: inset 0 0 0 1px rgba(95, 227, 214, .35);
+  }
+  .hero-card__pill {
+    display: block; width: fit-content; max-width: 100%; margin: 0 0 14px; padding: 6px 14px;
+    font: 700 13px/1.4 var(--font-body); color: var(--ink);
+    /* Dark: a dark layer under the kit's liquid sheen keeps the light words readable over bright photos (measured 3.2:1
+       on photo 1 without it). Light keeps the kit's own bright liquid, which wins on specificity. */
+    background: linear-gradient(135deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .04)), rgba(5, 6, 7, .5);
+  }
+  .hero-card__call { margin: 0; display: grid; gap: 10px; }
+  .hero-card__line { padding: 10px 14px 12px; border-radius: 16px; max-width: 92%; }
+  .hero-card__line dt { font: 700 11px/1.4 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+  .hero-card__line dd { margin: 0; font-size: 15.5px; line-height: 1.45; }
+  .hero-card__line--caller { justify-self: start; background: rgba(5, 6, 7, .58); border-bottom-left-radius: 6px; }
+  .hero-card__line--desk { justify-self: end; background: rgba(8, 60, 56, .78); border-bottom-right-radius: 6px; }
+  .hero-card__line--desk dt { color: var(--teal-text); }
+
+  /* The photo note's look is the shared .photo-note (section.css); the hero only places it. */
+
+  /* Light: the bubbles and chip turn to bright frosted backings with dark ink. */
+  :root[data-theme="light"] .hero-card__chip { background: rgba(255, 255, 255, .78); box-shadow: inset 0 0 0 1px rgba(11, 107, 100, .25); }
+  :root[data-theme="light"] .hero-card__line--caller { background: rgba(255, 255, 255, .8); }
+  :root[data-theme="light"] .hero-card__line--desk { background: rgba(214, 246, 242, .9); }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) .hero-card__chip { background: rgba(255, 255, 255, .78); box-shadow: inset 0 0 0 1px rgba(11, 107, 100, .25); }
+    :root:not([data-theme="dark"]) .hero-card__line--caller { background: rgba(255, 255, 255, .8); }
+    :root:not([data-theme="dark"]) .hero-card__line--desk { background: rgba(214, 246, 242, .9); }
+  }
+
+  @media (max-width: 1100px) {
+    .hero__inner { grid-template-columns: minmax(0, 1fr) minmax(0, 360px); padding-inline: 28px; gap: 28px; }
+    .hero__stage { --words-left: 28px; }
+  }
+  /* Narrow: the words first, the card under them, both full width. */
+  @media (max-width: 820px) {
+    .hero__inner { grid-template-columns: minmax(0, 1fr); padding: calc(var(--hero-under-header) + 28px) 16px 24px; gap: 20px; align-content: start; }
+    .hero__text { align-self: auto; padding: 24px 20px 24px; }
+    .hero__title { font-size: clamp(32px, 8.6vw, 44px); }
+    .hero__sub { font-size: 16.5px; margin-bottom: 22px; }
+    .hero__card-slot { justify-self: stretch; width: 100%; }
+    .hero .hero__note { position: relative; right: auto; bottom: auto; align-self: flex-end; margin: 0 16px 16px; }
+    /* No open photo is left between the stacked words and card, and a drop half behind the card reads as a glitch. */
+    .hero__drop--1, .hero__drop--2 { display: none; }
+  }
+
+  /* Phones: the eyebrow and headline on the plain page, then the photo
+     as a rounded card with the example call over its lower part, then the line under the headline and the button. The
+     DOM is unchanged (words first, card last, one photo): the words' panel and the inner row step aside with
+     display: contents, and every piece takes a named grid area. The stage, the call and the photo note share the card
+     area, so the photo (one img, one download) lands inside the card, the no-JS fallback photo too. */
+  @media (max-width: 640px) {
+    .hero {
+      display: grid; grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "eyebrow" "title" "card" "sub" "cta";
+      min-height: 0; padding: calc(var(--hero-under-header) + 14px) var(--phone-gutter) 28px;
+    }
+    /* A soft teal glow behind the card's right edge, still (no drift), as in the approved mockup. */
+    .hero::before {
+      content: ""; position: absolute; z-index: -1; width: 260px; height: 260px; right: -90px;
+      top: calc(var(--hero-under-header) + 150px); border-radius: 50%; background: var(--teal);
+      filter: blur(30px); opacity: .35; pointer-events: none;
+    }
+    .hero__inner, .hero__text { display: contents; }
+    .hero__eyebrow { grid-area: eyebrow; margin-bottom: 10px; }
+    .hero__title { grid-area: title; margin-bottom: 16px; }
+    .hero__sub { grid-area: sub; margin: 18px 0; }
+    .hero__text > :global(.call-buttons) { grid-area: cta; }
+
+    .hero__stage {
+      grid-area: card; position: relative; inset: auto; z-index: 0;
+      border-radius: 26px; overflow: hidden; isolation: isolate;
+      border: 1px solid var(--edge); box-shadow: 0 24px 60px rgba(0, 0, 0, .45), inset 0 1px 0 var(--edge-hi);
+    }
+    .hero__photo {
+      object-position: var(--phone-x, 50%) var(--phone-y, 50%);
+      transform: scale(var(--phone-zoom, 1)); transform-origin: var(--phone-x, 50%) var(--phone-y, 50%);
+    }
+    /* The wash becomes a scrim under the call, so the bubbles read on the brightest photos. */
+    .hero__stage .g-wash { z-index: 1; background: linear-gradient(180deg, transparent 38%, rgba(5, 6, 7, .55) 68%, rgba(5, 6, 7, .78)); }
+
+    /* The card's box is the card area; it grows past the 6:7 shape only if the call ever needs more room. */
+    .hero__card-slot {
+      grid-area: card; position: relative; z-index: 1; width: 100%;
+      aspect-ratio: var(--phone-card-ratio); display: flex; flex-direction: column;
+    }
+    .hero-card {
+      flex: 1 1 auto; display: flex; flex-direction: column; padding: 12px; border: 0; border-radius: 26px;
+      background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+    }
+    .hero-card::before, .hero-card::after { display: none; }
+    .hero-card__swap { flex: 1 1 auto; display: flex; flex-direction: column; }
+    /* The chip keeps clear of the photo note in the top right corner, and wraps before it would run under it. */
+    .hero-card__chip { align-self: flex-start; max-width: calc(100% - 150px); margin: 0; }
+    .hero-card__chip:lang(es) { max-width: calc(100% - 124px); }
+    .hero-card__pill { margin: auto 0 10px; }
+    .hero-card__call { gap: 8px; }
+    .hero-card__line {
+      max-width: 90%; padding: 9px 13px 10px;
+      -webkit-backdrop-filter: blur(12px) saturate(140%); backdrop-filter: blur(12px) saturate(140%);
+    }
+    .hero-card__line dd { font-size: 15px; line-height: 1.42; }
+
+    /* The note sits over the unscrimmed top of the photo; its compact look and stronger backing are the shared
+       .photo-note--card-640 (section.css). */
+    .hero .hero__note { grid-area: card; align-self: start; justify-self: end; position: relative; z-index: 2; margin: 12px; }
+  }
+  /* The note keeps its own column in the card's top row and the chip wraps beside it, whatever the language or the
+     note's length: the hero gets a second, auto-sized column that only the note sits in, and the card passes the two
+     columns down to the chip with subgrid. Browsers without subgrid keep the fixed room for the note set above. */
+  @media (max-width: 640px) {
+    @supports (grid-template-columns: subgrid) {
+      .hero { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "eyebrow eyebrow" "title title" "card card" "sub sub" "cta cta"; }
+      .hero .hero__note { grid-area: auto; grid-row: card; grid-column: 2; }
+      .hero__card-slot, .hero-card, .hero-card__swap { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; }
+      .hero__card-slot { grid-template-rows: 1fr; }
+      .hero-card { grid-template-rows: 1fr; }
+      .hero-card__swap { grid-template-rows: auto 1fr auto auto; }
+      .hero-card__chip { grid-column: 1; grid-row: 1; justify-self: start; max-width: none; }
+      .hero-card__chip:lang(es) { max-width: none; }
+      .hero-card__pill { grid-column: 1 / -1; grid-row: 3; margin: 0 0 10px; }
+      .hero-card__call { grid-column: 1 / -1; grid-row: 4; }
+    }
+  }
+  /* Small tablets: the same phone layout, held to a 400 px column in the middle (PHONE_COLUMN_MAX in hero-phone.ts),
+     so the card is not a giant photo, with the headline at the size it has on a large phone. Both keep the whole
+     trial button on a 600 x 900 screen in Spanish too. */
+  @media (min-width: 481px) and (max-width: 640px) {
+    .hero { padding-inline: max(var(--phone-gutter), calc((100% - var(--phone-col)) / 2)); }
+    .hero__title { font-size: 36px; }
+  }
+  @media (max-width: 640px) {
+    :root[data-theme="light"] .hero__stage { box-shadow: 0 18px 44px rgba(13, 21, 23, .14), 0 0 40px rgba(54, 208, 194, .12); }
+    :root[data-theme="light"] .hero__stage .g-wash { background: linear-gradient(180deg, transparent 40%, rgba(243, 245, 244, .5) 68%, rgba(243, 245, 244, .8)); }
+  }
+  @media (max-width: 640px) and (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) .hero__stage { box-shadow: 0 18px 44px rgba(13, 21, 23, .14), 0 0 40px rgba(54, 208, 194, .12); }
+    :root:not([data-theme="dark"]) .hero__stage .g-wash { background: linear-gradient(180deg, transparent 40%, rgba(243, 245, 244, .5) 68%, rgba(243, 245, 244, .8)); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero__photo, .hero-card__swap { transition: none; }
+  }
+</style>

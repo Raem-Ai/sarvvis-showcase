@@ -1,0 +1,40 @@
+---
+// The four set-up steps, each with its longer paragraph, then the trial press.
+import Base from "../layouts/Base.astro";
+import Steps from "../components/Steps.astro";
+import CallButtons from "../components/CallButtons.astro";
+import { t, type Lang } from "../i18n/index.js";
+import "../styles/section.css";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const title = `${t(lang, "nav.howItWorks")} | ${t(lang, "site.name")}`;
+---
+<Base lang={lang} page="howItWorks" title={title} description={t(lang, "meta.hiw.description")}>
+  <section class="sec hiw" data-hiw aria-labelledby="hiw-title">
+    <div class="wrap">
+      <div class="sec__head hiw__head">
+        <p class="sec__eyebrow">{t(lang, "steps.eyebrow")}</p>
+        <h1 id="hiw-title" class="hiw__title">{t(lang, "hiw.title")}</h1>
+        <p class="hiw__sub">{t(lang, "hiw.sub")}</p>
+      </div>
+      {/* The steps' titles are h3, as on the home page; this keeps the outline h1, h2, h3 without changing Steps. */}
+      <h2 class="sr-only">{t(lang, "steps.eyebrow")}</h2>
+      <Steps lang={lang} detailed />
+      <div class="hiw__cta">
+        <CallButtons lang={lang} variant="inline" />
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hiw { padding-top: 72px; }
+  .hiw__title { margin: 0; font-size: clamp(36px, 5vw, 60px); line-height: 1.04; letter-spacing: -0.03em; text-wrap: balance; }
+  .hiw__sub { margin: 18px 0 0; max-width: 52ch; color: var(--muted); font-size: clamp(17px, 1.6vw, 20px); line-height: 1.5; }
+  .hiw__cta { margin-top: 36px; }
+  @media (max-width: 760px) {
+    .hiw { padding-top: 48px; }
+    .hiw__cta { margin-top: 28px; }
+  }
+</style>

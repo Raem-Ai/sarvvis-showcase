@@ -1,0 +1,19 @@
+---
+// The founder's story (src/content/legal/about.*.md, rendered as written) in the same
+// reading column as the legal pages, with no date line and the document title alone as the tab title.
+// After the story, one line to reach the founder, from the dictionaries, not the document, then the
+// trial press.
+import { SUPPORT_EMAIL } from "@raem/shared";
+import LegalView from "./LegalView.astro";
+import CallButtons from "../components/CallButtons.astro";
+import { t, type Lang } from "../i18n/index.js";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const parts = t(lang, "about.contact").split("{email}");
+if (parts.length !== 2) throw new Error(`about.contact (${lang}) must hold {email} exactly once`);
+---
+<LegalView lang={lang} doc="about" page="about" description="meta.about.description" dated={false} brand={false}>
+  <p class="legal__contact" data-about-contact>{parts[0]}<a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>{parts[1]}</p>
+  <CallButtons lang={lang} variant="inline" />
+</LegalView>

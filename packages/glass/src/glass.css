@@ -1,0 +1,142 @@
+/* @raem/glass components. Ported from the approved design (Bold, liquid on). Needs tokens.css loaded first. */
+/* Theme switch: light rules come in pairs, one for an explicit choice (data-theme="light") and one that follows the device. */
+/* Liquid bending (the SVG filters from FILTERS_SVG) applies only under .lq on <html>, which applyLiquid() sets in Chromium. Elsewhere it is frosted glass. */
+
+/* ---------- Layer 1: glass (the Bold variants as the base) ---------- */
+.g-glass { position: relative; background: var(--glass); border: 1px solid var(--edge); border-radius: var(--radius);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(230%) brightness(1.05); backdrop-filter: blur(var(--blur)) saturate(230%) brightness(1.05);
+  box-shadow: 0 30px 80px rgba(0,0,0,.45), 0 0 50px rgba(54,208,194,.18), inset 0 1px 0 var(--edge-hi), inset 1px 0 0 rgba(255,255,255,.18), inset 0 -1px 0 rgba(0,0,0,.2); }
+/* Soft sheen that follows the pointer when a page sets --mx and --my on the element. */
+.g-glass::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0;
+  background: radial-gradient(260px circle at var(--mx, 70%) var(--my, 0%), var(--sheen), transparent 60%); }
+/* Bright rim light: one continuous piece of glass, no title bar strip. */
+.g-glass::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  background: linear-gradient(135deg, rgba(255,255,255,.85), rgba(255,255,255,.05) 35%, rgba(54,208,194,.5) 70%, rgba(255,255,255,.6));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
+.g-glass > * { position: relative; z-index: 1; }
+/* On light paper the dark outer shadow reads as a grey smear: a softer, cooler lift instead. The inset edges stay.
+   :where() keeps the theme part at zero weight, so a component's own shadow still wins over this one. */
+:where(:root[data-theme="light"]) .g-glass { box-shadow: 0 18px 44px rgba(13,21,23,.10), 0 0 40px rgba(54,208,194,.10), inset 0 1px 0 var(--edge-hi), inset 1px 0 0 rgba(255,255,255,.18), inset 0 -1px 0 rgba(0,0,0,.2); }
+@media (prefers-color-scheme: light) {
+  :where(:root:not([data-theme="dark"])) .g-glass { box-shadow: 0 18px 44px rgba(13,21,23,.10), 0 0 40px rgba(54,208,194,.10), inset 0 1px 0 var(--edge-hi), inset 1px 0 0 rgba(255,255,255,.18), inset 0 -1px 0 rgba(0,0,0,.2); }
+}
+/* Text that sits on a photo always gets this backing. The light rules keep the theme part at zero weight with
+   :where(), like .g-glass, so a component's own panel rules win at the same specificity as on dark. */
+.g-text-panel { background: var(--glass-strong); border-radius: calc(var(--radius) - 8px); box-shadow: inset 0 2px 8px rgba(0,0,0,.35), inset 0 0 0 1px var(--edge); }
+:where(:root[data-theme="light"]) .g-text-panel { box-shadow: inset 0 2px 8px rgba(13,21,23,.12), inset 0 0 0 1px var(--edge); }
+@media (prefers-color-scheme: light) {
+  :where(:root:not([data-theme="dark"])) .g-text-panel { box-shadow: inset 0 2px 8px rgba(13,21,23,.12), inset 0 0 0 1px var(--edge); }
+}
+.g-well { background: var(--well); border-radius: 14px; box-shadow: inset 0 2px 10px rgba(0,0,0,.3); }
+.g-wash { position: absolute; inset: 0; background: var(--wash); pointer-events: none; }
+/* Blurred colour glow behind the glass. Size and place it on the page; pick a colour with a modifier. */
+.g-orb { position: absolute; border-radius: 50%; pointer-events: none; opacity: .8; filter: blur(30px); animation: g-drift 14s ease-in-out infinite alternate; }
+.g-orb--teal { background: var(--teal); }
+.g-orb--amber { background: var(--amber-brand); animation-delay: -5s; }
+@keyframes g-drift { to { transform: translate(40px, -30px) scale(1.12); } }
+
+/* ---------- Layer 2: liquid ---------- */
+/* Small pieces only: bubbles, badges, pills, the tab bar. They bend only over photos or busy backgrounds. */
+.g-liquid { position: relative; border-radius: 999px; border: 1px solid var(--edge-hi);
+  background: linear-gradient(135deg, rgba(255,255,255,.22), rgba(255,255,255,.04));
+  -webkit-backdrop-filter: blur(6px) saturate(190%); backdrop-filter: blur(6px) saturate(190%);
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.75), inset 0 -2px 6px rgba(0,0,0,.18), 0 8px 22px rgba(0,0,0,.25); overflow: hidden; }
+.g-liquid::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent); animation: g-sheen 3.8s ease-in-out infinite; }
+@keyframes g-sheen { 0%, 55% { left: -60%; } 100% { left: 130%; } }
+:root[data-theme="light"] .g-liquid { background: linear-gradient(135deg, rgba(255,255,255,.75), rgba(255,255,255,.35)); }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .g-liquid { background: linear-gradient(135deg, rgba(255,255,255,.75), rgba(255,255,255,.35)); }
+}
+.lq .g-liquid { -webkit-backdrop-filter: url(#g-lens) blur(2px) saturate(190%); backdrop-filter: url(#g-lens) blur(2px) saturate(190%); }
+
+/* A water drop floating over the photo. Size and place it on the page; g-float2 is there for a second drop. */
+.g-drop { position: absolute; display: block; border-radius: 50%; z-index: 1; pointer-events: none;
+  background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.55), rgba(255,255,255,.06) 32%, rgba(255,255,255,0) 60%, rgba(255,255,255,.22) 100%);
+  border: 1px solid rgba(255,255,255,.55);
+  -webkit-backdrop-filter: blur(10px) saturate(160%); backdrop-filter: blur(10px) saturate(160%);
+  box-shadow: inset 0 -10px 24px rgba(255,255,255,.18), inset 0 8px 14px rgba(255,255,255,.35), 0 18px 40px rgba(0,0,0,.35);
+  animation: g-float1 11s ease-in-out infinite alternate; }
+.lq .g-drop { backdrop-filter: url(#g-drop) saturate(170%) brightness(1.1); }
+@keyframes g-float1 { to { transform: translate(-36px, 22px) scale(1.06, .96); } }
+@keyframes g-float2 { to { transform: translate(30px, -14px) scale(.95, 1.06); } }
+
+/* The tab bar. Each tab is a child element; the current one carries .is-on. */
+.g-dock { display: block; padding: 7px; border-radius: 26px;
+  border: 1px solid rgba(255,255,255,.6); background: linear-gradient(135deg, rgba(255,255,255,.28), rgba(255,255,255,.06));
+  -webkit-backdrop-filter: blur(8px) saturate(200%); backdrop-filter: blur(8px) saturate(200%);
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.85), inset 0 -3px 10px rgba(0,0,0,.2), 0 14px 34px rgba(0,0,0,.4); }
+.lq .g-dock { backdrop-filter: url(#g-drop) saturate(200%); }
+.g-dock > * { display: inline-block; font: 700 12.5px var(--font-body); padding: 9px 18px; border-radius: 20px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.g-dock > .is-on { background: linear-gradient(135deg, rgba(255,255,255,.55), rgba(255,255,255,.18)); box-shadow: inset 0 1px 1px rgba(255,255,255,.9), 0 4px 10px rgba(0,0,0,.25); }
+:root[data-theme="light"] .g-dock > * { color: #0b1416; text-shadow: 0 1px 1px rgba(255,255,255,.7); }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .g-dock > * { color: #0b1416; text-shadow: 0 1px 1px rgba(255,255,255,.7); }
+}
+
+/* ---------- Layer 3: real-object character ---------- */
+/* Chrome phone. Children: optional .g-phone-btn--1/2/3 side buttons, then a .g-screen. */
+.g-phone { width: 236px; height: 404px; border-radius: 40px; position: relative; padding: 9px; box-sizing: border-box;
+  background: linear-gradient(145deg, #c9d0d3, #5d666a 18%, #e3e8ea 34%, #4a5256 52%, #b6bec1 70%, #2c3235 88%, #9aa3a7);
+  box-shadow: 0 40px 80px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.5), inset 0 0 0 3px rgba(0,0,0,.35), inset 0 2px 3px rgba(255,255,255,.7); }
+.g-phone-btn { position: absolute; width: 4px; border-radius: 2px; background: linear-gradient(90deg, #2a3033, #7b858a); }
+.g-phone-btn--1 { left: -3px; top: 96px; height: 30px; }
+.g-phone-btn--2 { left: -3px; top: 138px; height: 52px; }
+.g-phone-btn--3 { right: -3px; top: 120px; height: 72px; background: linear-gradient(270deg, #2a3033, #7b858a); }
+.g-screen { width: 100%; height: 100%; border-radius: 32px; overflow: hidden; position: relative; background: linear-gradient(160deg, #0f3a40, #071417 55%, #1d1408); }
+.g-screen::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, rgba(255,255,255,.28) 0%, rgba(255,255,255,0) 30%, rgba(255,255,255,0) 70%, rgba(255,255,255,.08) 100%); }
+:root[data-theme="light"] .g-screen { background: linear-gradient(160deg, #bfeee8, #eef3f2 55%, #f6e3c8); }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .g-screen { background: linear-gradient(160deg, #bfeee8, #eef3f2 55%, #f6e3c8); }
+}
+
+/* The lamp lights only while something real is happening: it is dark unless .is-on (honesty rule). */
+.g-lamp { display: inline-block; flex: none; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #8b9194, #4a5053 50%, #24292b); box-shadow: 0 0 0 3px #2a3033, 0 0 0 5px #b6bec1; }
+.g-lamp.is-on { background: radial-gradient(circle at 38% 32%, #ffd0cb, var(--lamp-red) 45%, #8a0f0a); box-shadow: 0 0 0 3px #2a3033, 0 0 0 5px #b6bec1, 0 0 22px 8px rgba(255,59,48,.8); animation: g-glow 1.3s ease-in-out infinite; }
+@keyframes g-glow { 50% { box-shadow: 0 0 0 3px #2a3033, 0 0 0 5px #b6bec1, 0 0 8px 2px rgba(255,59,48,.4); } }
+
+/* Jewel window lights: the three dots at the top of a window. */
+.g-jewel { display: inline-block; flex: none; width: 11px; height: 11px; border-radius: 50%;
+  box-shadow: inset 0 -1px 2px rgba(0,0,0,.4), inset 0 1px 1px rgba(255,255,255,.7), 0 1px 1px rgba(0,0,0,.3); }
+.g-jewel--red { background: radial-gradient(circle at 40% 35%, #ffb3ab, #e0443a); }
+.g-jewel--amber { background: radial-gradient(circle at 40% 35%, #ffe3a3, #d99a1c); }
+.g-jewel--green { background: radial-gradient(circle at 40% 35%, #b8f5c4, #2fa84a); }
+
+/* Light-up dot, as in "What SARVVIS caught": dark until .is-on. */
+.g-led { display: inline-block; flex: none; width: 11px; height: 11px; border-radius: 50%; margin-top: 2px;
+  background: radial-gradient(circle at 40% 35%, #55606a, #22282b);
+  box-shadow: inset 0 1px 1px rgba(0,0,0,.6), 0 0 0 2px #2a3033, 0 0 0 3px #9aa3a7; transition: background .4s, box-shadow .4s; }
+.g-led.is-on { background: radial-gradient(circle at 40% 35%, #d6fff9, #36d0c2 55%, #0f5e59); box-shadow: 0 0 0 2px #2a3033, 0 0 0 3px #9aa3a7, 0 0 14px 4px rgba(54,208,194,.85); }
+
+/* ---------- Controls ---------- */
+/* Amber press-down button, the primary call to action. #2a1704 on the amber face reaches WCAG AA. */
+.g-press { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; box-sizing: border-box;
+  font: 700 14px var(--font-body); padding: 9px 18px; border-radius: 12px; border: 0; cursor: pointer; color: #2a1704; text-decoration: none;
+  background: linear-gradient(#f1c189, #d89b52 55%, #b97a33); box-shadow: 0 4px 0 #8a5620, 0 6px 12px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.6); transition: transform .08s, box-shadow .08s; }
+.g-press:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a5620, 0 2px 6px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.6); }
+.g-press:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
+
+/* Segmented control. The chosen button carries .is-on or aria-pressed="true". */
+.g-seg { display: inline-flex; border-radius: 12px; padding: 3px; background: linear-gradient(#1a1f22, #2b3236); box-shadow: inset 0 2px 5px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.12); }
+.g-seg button { font: 700 13px var(--font-body); border: 0; background: transparent; color: #aab4b7; padding: 7px 14px; border-radius: 9px; cursor: pointer; }
+.g-seg button.is-on, .g-seg button[aria-pressed="true"] { color: var(--on-teal); background: var(--teal-cap); box-shadow: 0 2px 4px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.7); }
+.g-seg button:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
+
+/* Flip switch: .g-switch holds a .g-track with a .g-knob inside. On is .is-on on the track, or aria-checked="true" on the switch. */
+.g-switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; background: none; border: 0; padding: 0; color: inherit; font: inherit; }
+.g-switch:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; border-radius: 999px; }
+.g-track { flex: none; width: 54px; height: 28px; border-radius: 999px; position: relative;
+  background: linear-gradient(#1a1f22, #2b3236); box-shadow: inset 0 2px 5px rgba(0,0,0,.7), inset 0 -1px 0 rgba(255,255,255,.08), 0 1px 0 rgba(255,255,255,.12); }
+.g-track.is-on, .g-switch[aria-checked="true"] .g-track { background: linear-gradient(#0f5e59, #36d0c2); box-shadow: inset 0 2px 5px rgba(0,0,0,.45), 0 0 12px rgba(54,208,194,.45); }
+.g-knob { position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; transition: left .28s cubic-bezier(.3,1.6,.5,1);
+  background: radial-gradient(circle at 35% 30%, #fff, #d9dee0 45%, #9aa3a7); box-shadow: 0 2px 4px rgba(0,0,0,.5), inset 0 -2px 3px rgba(0,0,0,.18); }
+.g-track.is-on .g-knob, .g-switch[aria-checked="true"] .g-knob { left: 28px; }
+
+/* ---------- Reduced motion: no sheen, drift, float or glow; state changes are instant. ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .g-liquid::after, .g-orb, .g-drop, .g-lamp.is-on { animation: none !important; }
+  .g-liquid::after { display: none; }
+  .g-press, .g-knob, .g-led { transition: none !important; }
+}

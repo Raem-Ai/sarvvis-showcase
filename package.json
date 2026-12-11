@@ -1,0 +1,16 @@
+{
+  "name": "sarvvis-showcase",
+  "private": true,
+  "type": "module",
+  "description": "SARVVIS: an AI front desk that answers your business's phone, in English and Spanish. A public showcase.",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "workspaces": ["packages/*", "apps/*", "demo"],
+  "scripts": {
+    "test": "vitest run --dir packages/glass && npm test -w @raem/site && npm test -w sarvvis-demo",
+    "demo": "npm run demo -w sarvvis-demo --",
+    "site": "npm run dev -w @raem/site",
+    "build:site": "npm run build -w @raem/site"
+  },
+  "devDependencies": { "typescript": "^5.6.0", "vitest": "^3.2.7" }
+}
